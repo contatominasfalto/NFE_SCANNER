@@ -243,6 +243,14 @@ body:not(.authenticated) main,body:not(.authenticated) .sidebar{pointer-events:n
     border-color: #eeb46e;
 }
 
+/* A largura acompanha o rotulo, sem cortar o texto ou sobrepor os controles. */
+.topbar{height:auto;min-height:94px;gap:16px}
+.top-actions{flex-wrap:wrap}
+.top-actions #recebimentoWhatsApp{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:auto;padding:0 14px;white-space:nowrap}
+.top-actions #recebimentoWhatsApp[hidden]{display:none}
+#recebimentoPreviewPeriod{white-space:pre-line}
+@media(max-width:760px){.top-actions #recebimentoWhatsApp{grid-column:1/-1;min-width:0;width:100%}}
+
 .toolbar {
     padding: 8px 10px;
     gap: 8px;

@@ -56,7 +56,10 @@
         const start = result.meses[0].realizado_inicio;
         const basis = "Bip";
         const updated = new Date(result.gerado_em);
-        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · ${basis}`;
+        const generatedTime = updated.toLocaleTimeString("pt-BR", {
+            timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        });
+        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}\nHora que gerou relatório: ${generatedTime}`;
         $("recebimentoTargetTitle").textContent = "Meta dia";
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
         $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");

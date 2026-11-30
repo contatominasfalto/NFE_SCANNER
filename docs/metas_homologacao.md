@@ -102,7 +102,9 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
   Admin, Standard e Viewer com o módulo podem consultar e copiar, sem escrita.
 - Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
   Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
-  inclusive. Emissão e filtros da tabela principal não interferem no relatório.
+  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
+  e "Hora que gerou relatório: HH:mm", usando o mesmo instante do clique.
+  Emissão e filtros da tabela principal não interferem no relatório.
 - Removidos os quatro campos de datas, Atualizar, Limpar filtros, interseção
   com Emissão, intervalos de vários dias/meses e atualização a cada 30 s
   deste relatório. Os filtros e a atualização da tabela principal permanecem.
