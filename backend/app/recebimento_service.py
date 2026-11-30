@@ -2,15 +2,14 @@
 
 import re
 import unicodedata
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time
 from decimal import Decimal, ROUND_HALF_UP
 
-from sqlalchemy import Numeric, and_, case, cast, extract, func, or_
+from sqlalchemy import Numeric, and_, case, cast, func, or_
 
 from .metas_models import MetaDia, MetaMes
 from .models import NotaFiscal
 from .recebimento_schemas import RecebimentoFiltros
-from .time_utils import SAO_PAULO_TZ, local_now
 
 
 # Regra do relatorio: A1BR = AREIA 1 DE BRUCUTU; A2BR = AREIA 2 DE BRUCUTU.
@@ -39,29 +38,11 @@ def classify_product(product):
     return None
 
 
-def next_month(value):
-    return date(value.year + (value.month == 12), value.month % 12 + 1, 1)
-
-
-def month_starts(start, end):
-    cursor = start.replace(day=1)
-    while cursor <= end:
-        yield cursor
-        cursor = next_month(cursor)
-
-
-def date_conditions(column, start, end):
-    return (column >= datetime.combine(start, time.min), column < datetime.combine(end + timedelta(days=1), time.min))
-
-
-def aggregate_notes(db, filters, *, monthly=False):
-    reference = NotaFiscal.data_cadastro if filters.referencia == "bip" else NotaFiscal.data_emissao
-    columns = [NotaFiscal.produto, NotaFiscal.local]
-    if monthly:
-        columns += [extract("year", reference).label("ano"), extract("month", reference).label("mes")]
+def aggregate_notes(db, filters):
+    # Do inicio do dia de Bip ate o instante exato do clique (America/Sao_Paulo).
     valid_weight = and_(NotaFiscal.quantidade.is_not(None), NotaFiscal.quantidade >= 0, NotaFiscal.quantidade < float("inf"))
     query = db.query(
-        *columns,
+        NotaFiscal.produto, NotaFiscal.local,
         func.count(NotaFiscal.id).label("notas"),
         func.sum(case((valid_weight, cast(NotaFiscal.quantidade, Numeric(30, 6))), else_=0)).label("kg"),
         func.sum(case((valid_weight, 0), else_=1)).label("sem_peso"),
@@ -69,11 +50,11 @@ def aggregate_notes(db, filters, *, monthly=False):
         or_(NotaFiscal.erro_salvamento.is_(False), NotaFiscal.erro_salvamento.is_(None)),
         func.upper(func.trim(func.coalesce(NotaFiscal.numero_nf, ""))) != "ERRO",
     )
-    for prefix, column in (("bip", NotaFiscal.data_cadastro), ("emissao", NotaFiscal.data_emissao)):
-        start, end = getattr(filters, prefix + "_inicio"), getattr(filters, prefix + "_fim")
-        if start:
-            query = query.filter(*date_conditions(column, start, end))
-    return query.group_by(*columns).all()
+    query = query.filter(
+        NotaFiscal.data_cadastro >= datetime.combine(filters.inicio, time.min),
+        NotaFiscal.data_cadastro <= filters.referencia_em.replace(tzinfo=None),
+    )
+    return query.group_by(NotaFiscal.produto, NotaFiscal.local).all()
 
 
 def grouped_totals(rows):
@@ -102,22 +83,14 @@ def effective_meta(day, unit):
     return (adjusted, True) if adjusted is not None else (getattr(day, "meta_" + suffix), False)
 
 
-def period_meta(days, start, end, unit):
-    values = []
-    adjustments = 0
-    cursor = start
-    while cursor <= end:
-        value, adjusted = effective_meta(days.get(cursor), unit)
-        if value is not None:
-            values.append(value)
-            adjustments += int(adjusted)
-        cursor += timedelta(days=1)
-    count = (end - start).days + 1
+def daily_meta(day, unit):
+    value, adjusted = effective_meta(day, unit)
+    informed = value is not None
     return {
-        "unidade": unit,
-        "toneladas": sum(values, ZERO) if values else None,
-        "dias_informados": len(values), "dias_sem_meta": count - len(values),
-        "dias_com_ajuste": adjustments, "dias_meta_negativa": sum(value < 0 for value in values),
+        "unidade": unit, "toneladas": value,
+        "dias_informados": int(informed), "dias_sem_meta": int(not informed),
+        "dias_com_ajuste": int(informed and adjusted),
+        "dias_meta_negativa": int(informed and value < 0),
     }
 
 
@@ -137,32 +110,22 @@ def compare_month(unit, actual, target):
 
 def build_receiving_report(db, filters: RecebimentoFiltros):
     preview, unknown = grouped_totals(aggregate_notes(db, filters))
-    rows_by_month = {}
-    for row in aggregate_notes(db, filters, monthly=True):
-        rows_by_month.setdefault((int(row.ano), int(row.mes)), []).append(row)
     days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
-        MetaMes.tipo == "recebimento", MetaDia.data >= filters.inicio, MetaDia.data <= filters.fim,
+        MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
     ).all()}
-    months = []
-    for start in month_starts(filters.inicio, filters.fim):
-        end = next_month(start) - timedelta(days=1)
-        period_start, period_end = max(start, filters.inicio), min(end, filters.fim)
-        totals, unclassified = grouped_totals(rows_by_month.get((start.year, start.month), []))
-        months.append({
-            "ano": start.year, "mes": start.month,
-            "realizado_inicio": period_start, "realizado_fim": period_end,
-            "unidades": [
-                compare_month("A1BR", totals["a1br"], period_meta(days, period_start, period_end, "A1BR")),
-                compare_month("A2BR", totals["a2br"], period_meta(days, period_start, period_end, "A2BR")),
-            ],
-            "notas_nao_classificadas": unclassified,
-            "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in totals.values()),
-        })
+    targets = [daily_meta(days.get(filters.inicio), unit) for unit in ("A1BR", "A2BR")]
+    months = [{
+        "ano": filters.inicio.year, "mes": filters.inicio.month,
+        "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
+        "unidades": [compare_month(target["unidade"], preview[target["unidade"].lower()], target) for target in targets],
+        "notas_nao_classificadas": unknown,
+        "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
+    }]
     result = {
-        "referencia": filters.referencia, "filtros": filters,
-        "gerado_em": filters.gerado_em_cliente or local_now().replace(tzinfo=SAO_PAULO_TZ),
+        "referencia": "bip", "filtros": filters,
+        "gerado_em": filters.referencia_em,
         "previa": [{**item, "toneladas": round_ton(item["toneladas"])} for item in preview.values()],
-        "metas_periodo": [period_meta(days, filters.inicio, filters.fim, unit) for unit in ("A1BR", "A2BR")],
+        "metas_periodo": targets,
         "meses": months, "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
     }

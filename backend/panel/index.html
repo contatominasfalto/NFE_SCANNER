@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261130-02">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261130-04">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -77,6 +77,7 @@
         <h1>Notas fiscais</h1>
       </div>
       <div class="top-actions">
+        <button class="secondary export-action" id="recebimentoWhatsApp" type="button" hidden>Relatório WhatsApp</button>
         <button class="secondary export-action" id="downloadAll">↓ Gerar XML</button>
         <button class="secondary export-action" id="downloadTableExcel">↓ Baixar Excel</button>
         <span id="lastUpdate">Aguardando atualização</span>
@@ -421,20 +422,11 @@
   <dialog id="recebimentoReportDialog" aria-labelledby="recebimentoReportTitle">
     <section class="modal xlarge receiving-modal" id="recebimentoReportSection">
       <header>
-        <div><p class="eyebrow">META · OPERAÇÃO DE RECEBIMENTO</p><h2 id="recebimentoReportTitle">Relatório Acompanhamento Recebimento</h2><small>Prévia, metas do período e evolução mensal em toneladas.</small></div>
-        <div class="modal-actions"><button class="icon-button" type="button" data-maximize="recebimentoReportSection" title="Maximizar relatório" aria-label="Maximizar relatório">□</button><button class="icon-button" type="button" id="recebimentoReportClose" title="Fechar relatório" aria-label="Fechar relatório">×</button></div>
+        <div><p class="eyebrow">META · OPERAÇÃO DE RECEBIMENTO</p><h2 id="recebimentoReportTitle">Relatório Acompanhamento Recebimento</h2><small>Recebimento diário por Bip, em toneladas, até o horário do clique.</small></div>
+        <div class="modal-actions" data-html2canvas-ignore><button class="icon-button" type="button" data-maximize="recebimentoReportSection" title="Maximizar relatório" aria-label="Maximizar relatório">□</button><button class="icon-button" type="button" id="recebimentoReportClose" title="Fechar relatório" aria-label="Fechar relatório">×</button></div>
       </header>
-      <div class="toolbar receiving-filters">
-        <label class="date-filter"><span>Bip inicial</span><input id="recebimentoBipStart" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Bip inicial do acompanhamento"></label>
-        <label class="date-filter"><span>Bip final</span><input id="recebimentoBipEnd" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Bip final do acompanhamento"></label>
-        <label class="date-filter"><span>Emissão inicial</span><input id="recebimentoIssueStart" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Emissão inicial do acompanhamento"></label>
-        <label class="date-filter"><span>Emissão final</span><input id="recebimentoIssueEnd" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Emissão final do acompanhamento"></label>
-        <button class="secondary" id="recebimentoReportRefresh" type="button">Atualizar</button>
-        <button class="secondary" id="recebimentoReportClear" type="button">Limpar filtros</button>
-      </div>
-      <p class="receiving-filter-hint">Preencha um período completo de Bip e/ou Emissão. Se ambos forem preenchidos, as notas devem atender aos dois. As metas seguem o período de Bip; sem Bip, seguem Emissão.</p>
-      <div id="recebimentoReportStatus" class="receiving-status" role="status" aria-live="polite">Preencha as datas inicial e final para consultar os dados.</div>
-      <div id="recebimentoReportEmpty" class="metas-empty">O relatório será preenchido automaticamente após a seleção de um período completo.</div>
+      <div id="recebimentoReportStatus" class="receiving-status" role="status" aria-live="polite" data-html2canvas-ignore>Consultando o recebimento do dia...</div>
+      <div id="recebimentoReportEmpty" class="metas-empty">Preparando o relatório diário...</div>
       <div id="recebimentoReportResults" class="receiving-results" hidden>
         <div class="receiving-grid">
           <section class="receiving-card"><h3>Prévia do Recebimento</h3><p id="recebimentoPreviewPeriod" class="receiving-period"></p><div id="recebimentoPreviewRows"></div></section>
@@ -445,12 +437,12 @@
         <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU. A2BR = AREIA 2 DE BRUCUTU. Ambos incluem todos os locais.</li>
           <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
-          <li>Em cada mês, realizado e meta consideram as mesmas datas selecionadas por Bip ou Emissão. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero. Se houver um segundo período de datas, ele também restringe as notas.</li>
+          <li>Realizado por Bip do início do dia até o clique, comparado à meta desse dia. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
           <li>Na prévia e no mensal, cada produto reúne todos os locais. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
-          <li>Os filtros incluem os dias inicial e final completos. O horário exibido é o do computador na atualização. O relatório atualiza a cada 30 segundos enquanto estiver aberto.</li>
+          <li>A referência usa o horário de Brasília no instante do clique. O relatório fica fixo; um novo clique gera uma nova referência.</li>
         </ul></details>
       </div>
-      <footer><small id="recebimentoLastUpdate"></small><button class="secondary" type="button" id="recebimentoReportFooterClose">Fechar</button></footer>
+      <footer><small id="recebimentoLastUpdate"></small><button class="secondary" type="button" id="recebimentoCopy" data-html2canvas-ignore>Copiar imagem</button><button class="secondary" type="button" id="recebimentoReportFooterClose" data-html2canvas-ignore>Fechar</button></footer>
     </section>
   </dialog>
 
@@ -494,8 +486,9 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261109-01"></script>
+  <script src="/painel-assets/app.js?v=20261130-04"></script>
   <script src="/painel-assets/metas.js?v=20261109-01"></script>
-  <script src="/painel-assets/recebimento.js?v=20261130-03"></script>
+  <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
+  <script src="/painel-assets/recebimento.js?v=20261130-04"></script>
 </body>
 </html>

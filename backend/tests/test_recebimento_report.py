@@ -16,7 +16,7 @@ class RecebimentoReportTests(unittest.TestCase):
         self.client = TestClient(self.app, raise_server_exceptions=False)
         self.headers = {"X-Test-User": "admin"}
         self.path = "/metas/recebimento/acompanhamento/"
-        self.day = {"bip_inicio": "2026-11-28", "bip_fim": "2026-11-28"}
+        self.day = {"referencia_em": "2026-11-28T12:00:00-03:00"}
         self.sequence = 0
 
     def tearDown(self):
@@ -45,18 +45,6 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(response.headers.get("Cache-Control"), "no-store")
         return response.json()
 
-    def test_requires_complete_pairs_and_valid_dates(self):
-        invalid = [{}, {"bip_inicio": "2026-11-28"}, {"bip_fim": "2026-11-28"},
-                   {"emissao_inicio": "2026-11-28"}, {**self.day, "emissao_fim": "2026-11-28"},
-                   {"bip_inicio": "2026-11-29", "bip_fim": "2026-11-28"},
-                   {"emissao_inicio": "2026-12-01", "emissao_fim": "2026-11-01"},
-                   {"bip_inicio": "1999-01-01", "bip_fim": "2026-11-28"},
-                   {"bip_inicio": "2026-11-28", "bip_fim": "2101-01-01"},
-                   {"bip_inicio": "invalido", "bip_fim": "2026-11-28"}]
-        for params in invalid:
-            with self.subTest(params=params):
-                self.assertEqual(self.client.get(self.path, params=params, headers=self.headers).status_code, 422)
-
     def test_preview_has_two_groups_in_order_and_kg_are_converted_once(self):
         self.note(kg=1500)
         self.note(product="AREIA 2 DE BRUCUTU", kg=2500)
@@ -75,27 +63,6 @@ class RecebimentoReportTests(unittest.TestCase):
         report = self.report()
         self.assertEqual(report["previa"][0]["notas"], 2)
         self.assertEqual(report["notas_nao_classificadas"], 3)
-
-    def test_june_reconciles_all_locations_and_month_matches_preview(self):
-        distributions = [("AREIA 1 DE BRUCUTU", "CDMA", 1072, 37162820),
-                         ("AREIA 1 DE BRUCUTU", "PRU", 103, 3476340),
-                         ("AREIA 2 DE BRUCUTU", "CDMA", 3299, 120380470),
-                         ("AREIA 2 DE BRUCUTU", "PRU", 275, 9744860)]
-        with self.sessions() as db:
-            for product, location, count, kg in distributions:
-                db.add_all([models.NotaFiscal(numero_nf=str(i), produto=product,
-                    local=location, quantidade=kg if i == 0 else 0,
-                    data_cadastro=datetime(2026, 7, 1), data_emissao=datetime(2026, 6, 30))
-                    for i in range(count)])
-            db.commit()
-        result = self.report({"emissao_inicio": "2026-06-01", "emissao_fim": "2026-06-30"})
-        self.assertEqual([row["notas"] for row in result["previa"]], [1175, 3574])
-        self.assertEqual([Decimal(row["toneladas"]) for row in result["previa"]],
-                         [Decimal("40639.160"), Decimal("130125.330")])
-        self.assertEqual(result["notas_nao_classificadas"], 0)
-        for preview, monthly in zip(result["previa"], result["meses"][0]["unidades"]):
-            self.assertEqual(preview["notas"], monthly["notas"])
-            self.assertEqual(preview["toneladas"], monthly["realizado_ton"])
 
     def test_product_is_classified_even_with_empty_or_other_location(self):
         self.note(local=None)
@@ -160,49 +127,6 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertIsNone(item["percentual"])
         self.assertIsNone(item["excedente_ton"])
 
-    def test_month_compares_only_selected_days_and_combines_all_locations(self):
-        self.goals(meta_a1br="10", meta_a2br="1")
-        self.note(kg=100000, bip="2026-11-01T10:00:00")
-        self.note(kg=10000)
-        self.note(kg=80000, bip="2026-11-29T10:00:00")
-        self.note(product="AREIA 2 DE BRUCUTU", kg=2000, bip="2026-11-01T10:00:00")
-        self.note(product="AREIA 2 DE BRUCUTU", kg=500)
-        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000)
-        result = self.report()
-        self.assertEqual(Decimal(result["previa"][0]["toneladas"]), Decimal("10"))
-        first, second = result["meses"][0]["unidades"]
-        self.assertEqual(Decimal(first["realizado_ton"]), Decimal("10"))
-        self.assertEqual(Decimal(first["meta"]["toneladas"]), Decimal("10"))
-        self.assertEqual(Decimal(first["percentual"]), Decimal("100"))
-        self.assertEqual(Decimal(first["faltam_ton"]), Decimal("0"))
-        self.assertEqual(Decimal(second["realizado_ton"]), Decimal("1.500"))
-        self.assertEqual(second["notas"], 2)
-        self.assertEqual(result["meses"][0]["realizado_fim"], "2026-11-28")
-
-    def test_bip_and_emission_are_intersected_and_month_keeps_secondary_filter(self):
-        self.note(emission="2026-11-27T10:00:00")
-        self.note(emission="2026-11-26T10:00:00")
-        self.note(bip="2026-11-01T10:00:00", emission="2026-11-27T10:00:00")
-        filters = {**self.day, "emissao_inicio": "2026-11-27", "emissao_fim": "2026-11-27"}
-        result = self.report(filters)
-        self.assertEqual(result["referencia"], "bip")
-        self.assertEqual(result["previa"][0]["notas"], 1)
-        self.assertEqual(result["meses"][0]["unidades"][0]["notas"], 1)
-
-    def test_emission_alone_defines_goal_period_and_month(self):
-        self.goals(meta_a1br="5")
-        self.note(bip="2026-12-01T10:00:00", emission="2026-11-28T10:00:00")
-        result = self.report({"emissao_inicio": "2026-11-28", "emissao_fim": "2026-11-28"})
-        self.assertEqual(result["referencia"], "emissao")
-        self.assertEqual(result["previa"][0]["notas"], 1)
-        self.assertEqual(Decimal(result["metas_periodo"][0]["toneladas"]), Decimal("5"))
-
-    def test_start_and_end_dates_are_inclusive_without_next_day_leak(self):
-        for timestamp in ["2026-10-31T23:59:59.999999", "2026-11-01T00:00:00", "2026-11-30T23:59:59.999999", "2026-12-01T00:00:00"]:
-            self.note(bip=timestamp)
-        result = self.report({"bip_inicio": "2026-11-01", "bip_fim": "2026-11-30"})
-        self.assertEqual(result["previa"][0]["notas"], 2)
-
     def test_all_notes_are_aggregated_without_ui_pagination_limit(self):
         with self.sessions() as db:
             db.add_all([models.NotaFiscal(numero_nf=str(i), produto="AREIA 2 DE BRUCUTU", local="CDMA", quantidade=1000, data_cadastro=datetime(2026, 11, 28), data_emissao=datetime(2026, 11, 28)) for i in range(725)])
@@ -210,17 +134,6 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report()
         self.assertEqual(result["previa"][1]["notas"], 725)
         self.assertEqual(Decimal(result["previa"][1]["toneladas"]), Decimal("725"))
-
-    def test_multiple_months_and_period_target_are_separated(self):
-        self.goals(meta_a1br="1")
-        self.goals(year=2026, month=12, meta_a1br="2")
-        self.note(bip="2026-11-30T10:00:00")
-        self.note(bip="2026-12-01T10:00:00")
-        result = self.report({"bip_inicio": "2026-11-30", "bip_fim": "2026-12-01"})
-        self.assertEqual([(month["ano"], month["mes"]) for month in result["meses"]], [(2026, 11), (2026, 12)])
-        self.assertEqual(Decimal(result["metas_periodo"][0]["toneladas"]), Decimal("3"))
-        self.assertEqual(Decimal(result["meses"][0]["unidades"][0]["meta"]["toneladas"]), Decimal("1"))
-        self.assertEqual(Decimal(result["meses"][1]["unidades"][0]["meta"]["toneladas"]), Decimal("2"))
 
     def test_percentage_can_exceed_100_and_excess_does_not_show_negative_remaining(self):
         self.goals(meta_a1br="0")
@@ -233,20 +146,6 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(item["percentual"]), Decimal("200"))
         self.assertEqual(Decimal(item["excedente_ton"]), Decimal("1"))
         self.assertEqual(Decimal(item["faltam_ton"]), Decimal("0"))
-
-    def test_equal_goal_reaches_100_percent_and_zero_remaining_for_bip_and_emission(self):
-        self.goals(meta_a1br="1.250", meta_a2br="2.750")
-        self.note(kg=1250)
-        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=2750)
-        # Different date on the other reference must not leak into the selected period.
-        self.note(kg=9000, bip="2026-11-27T12:00:00", emission="2026-11-27T12:00:00")
-        for reference in ["bip", "emissao"]:
-            with self.subTest(reference=reference):
-                result = self.report({reference + "_inicio": "2026-11-28", reference + "_fim": "2026-11-28"})
-                for item in result["meses"][0]["unidades"]:
-                    self.assertEqual(Decimal(item["percentual"]), Decimal("100.00"))
-                    self.assertEqual(Decimal(item["faltam_ton"]), Decimal("0.000"))
-                    self.assertEqual(item["realizado_ton"], item["meta"]["toneladas"])
 
     def test_half_goal_shows_50_percent_and_remaining_weight(self):
         self.goals(meta_a1br="4")
@@ -274,25 +173,51 @@ class RecebimentoReportTests(unittest.TestCase):
                 self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role}).status_code, 200)
                 self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-Metas": "false"}).status_code, 403)
 
-    def test_client_timestamp_keeps_timezone_and_rejects_naive_datetime(self):
-        stamp = "2026-11-30T13:47:21-03:00"
-        self.assertEqual(self.report({**self.day, "gerado_em_cliente": stamp})["gerado_em"], stamp)
-        response = self.client.get(self.path, params={**self.day, "gerado_em_cliente": "2026-11-30T13:47:21"}, headers=self.headers)
-        self.assertEqual(response.status_code, 422)
+    def test_click_cutoff_is_inclusive_and_emission_is_ignored(self):
+        for stamp in ["2026-11-27T23:59:59", "2026-11-28T00:00:00", "2026-11-28T12:00:00", "2026-11-28T12:00:00.000001", "2026-11-29T00:00:00"]:
+            self.note(bip=stamp, emission="2026-10-01T00:00:00")
+        result = self.report()
+        self.assertEqual(result["previa"][0]["notas"], 2)
+        self.assertEqual(result["referencia"], "bip")
+        self.assertEqual(result["gerado_em"], self.day["referencia_em"])
 
-    def test_read_only_report_uses_three_database_selects_even_for_multiple_months(self):
-        self.note()
-        statements = []
-        def capture(_connection, _cursor, statement, _parameters, _context, _many):
-            statements.append(statement.strip())
-        event.listen(self.engine, "before_cursor_execute", capture)
-        try:
-            self.report({"bip_inicio": "2026-01-01", "bip_fim": "2026-12-31"})
-        finally:
-            event.remove(self.engine, "before_cursor_execute", capture)
-        self.assertEqual(len(statements), 3)
-        self.assertTrue(all(statement.upper().startswith("SELECT") for statement in statements))
+    def test_timezone_changes_day_at_sao_paulo_midnight(self):
+        self.note(bip="2026-11-27T23:59:00")
+        self.note(bip="2026-11-28T00:00:00")
+        result = self.report({"referencia_em": "2026-11-28T02:59:30Z"})
+        self.assertEqual(result["meses"][0]["realizado_inicio"], "2026-11-27")
+        self.assertEqual(result["previa"][0]["notas"], 1)
 
+    def test_manual_dates_and_naive_timestamps_are_rejected(self):
+        for params in [{"bip_inicio":"2026-11-28"}, {"emissao_inicio":"2026-11-28"},
+                       {"referencia_em":"2026-11-28T12:00:00"}, {"referencia_em":"invalido"}]:
+            self.assertEqual(self.client.get(self.path, params=params, headers=self.headers).status_code,422)
+
+    def test_default_reference_uses_current_sao_paulo_day(self):
+        result = self.client.get(self.path,headers=self.headers)
+        self.assertEqual(result.status_code,200)
+        stamp=datetime.fromisoformat(result.json()["gerado_em"])
+        self.assertIsNotNone(stamp.tzinfo)
+        self.assertEqual(result.json()["meses"][0]["realizado_inicio"], stamp.date().isoformat())
+
+    def test_daily_goal_and_realized_match_100_percent_without_other_days(self):
+        self.goals(meta_a1br="1.250",meta_a2br="2.750")
+        self.note(kg=1250)
+        self.note(product="AREIA 2 DE BRUCUTU",local="PRU",kg=2750)
+        self.note(kg=9000,bip="2026-11-27T12:00:00")
+        for item in self.report()["meses"][0]["unidades"]:
+            self.assertEqual(Decimal(item["percentual"]),100)
+            self.assertEqual(Decimal(item["faltam_ton"]),0)
+            self.assertEqual(item["meta"]["dias_informados"],1)
+
+    def test_report_has_two_selects_and_no_writes(self):
+        statements=[]
+        def capture(_c,_cur,statement,_p,_ctx,_many): statements.append(statement.strip())
+        event.listen(self.engine,"before_cursor_execute",capture)
+        try: self.report()
+        finally: event.remove(self.engine,"before_cursor_execute",capture)
+        self.assertEqual(len(statements),2)
+        self.assertTrue(all(s.upper().startswith("SELECT") for s in statements))
 
 if __name__ == "__main__":
     unittest.main()

@@ -85,68 +85,43 @@ concorrência, duplicidade, permissões, calendários, limites e precisão decim
 O DDL também é compilado para PostgreSQL. A validação real em PostgreSQL é
 feita no serviço de homologação após o deploy, nunca usando o banco produtivo.
 
-## Relatório Acompanhamento Recebimento — 30/11/2026
+## Relatório WhatsApp / Acompanhamento Recebimento
 
-Referência: `Orientação de implementação melhoria para Codex.docx` e regras
-operacionais confirmadas pelo proprietário durante o desenvolvimento.
+- Botão **Relatório WhatsApp** no topo, imediatamente antes de **Gerar XML**.
+  Abre o modal, consulta o dia e copia somente o relatório como PNG. Depois,
+  usar **Ctrl+V** no WhatsApp. Não envia mensagens automaticamente.
+- **Copiar imagem** no modal repete a cópia sem mudar a referência ou consultar
+  os dados novamente. Se o navegador bloquear, permitir a área de transferência
+  e clicar nesse botão. Usar navegador com Clipboard API e HTTPS (Edge/Chrome).
+- O acesso em **Meta > Relatório Acompanhamento Recebimento** abre a mesma
+  consulta diária, sem copiar automaticamente. Ambos exigem permissão `metas`;
+  Admin, Standard e Viewer com o módulo podem consultar e copiar, sem escrita.
+- Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
+  Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
+  inclusive. Emissão e filtros da tabela principal não interferem no relatório.
+- Removidos os quatro campos de datas, Atualizar, Limpar filtros, interseção
+  com Emissão, intervalos de vários dias/meses e atualização a cada 30 s
+  deste relatório. Os filtros e a atualização da tabela principal permanecem.
+- Prévia e acompanhamento usam o realizado do **dia**, comparado à meta desse
+  mesmo dia. O nome do mês apenas identifica o planejamento ao qual o dia pertence.
+- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, em todos os locais.
+  Sem grupo separado A2BR PRU; sem aproximação com materiais diferentes.
+- Valores em **toneladas**. Peso das notas convertido de kg uma única vez.
+  Metas já são TON: não há inferência ou conversão automática de escala.
+- Ajuste preenchido substitui a meta original; nulo usa a original; zero é
+  respeitado. Meta ausente/zero não gera divisão por zero. Meta negativa é
+  sinalizada, sem percentual enganoso.
+- Percentual = realizado / meta * 100; faltante = máximo(meta - realizado, 0).
+  Acima de 100% mostra excedente; valores iguais mostram 100% e faltante zero.
+- Notas com erro são excluídas. Peso inválido não soma TON, mantendo contagem
+  de notas classificadas e aviso. Outros produtos geram aviso.
+- GET `/metas/recebimento/acompanhamento/?referencia_em=<ISO com fuso>`.
+  Sem parâmetro, utiliza o instante atual do servidor. Datas manuais antigas
+  são rejeitadas; resposta sem cache. Duas consultas agregadas, somente leitura.
+- Imagem gerada localmente com **html2canvas 1.4.1**, pacote npm oficial,
+  MIT, em `backend/panel/vendor/`, com licença preservada. Sem serviço externo
+  para captura. Captura completa mesmo com rolagem/celular, excluindo painel
+  de fundo, controles e mensagens de cópia. Não pede captura de tela do usuário.
 
-- Acesso em **Meta → Relatório Acompanhamento Recebimento**, abaixo de Recebimento.
-- Usa a mesma permissão `metas`; Admin, Standard e Viewer com esse módulo podem
-  consultar. Não concede acesso a operações de escrita ou a outros módulos.
-- Pelo menos um par completo de datas é obrigatório. Os pares incompletos ou
-  invertidos não geram dados. Datas são inclusivas do começo ao fim do dia.
-- Bip e Emissão, quando ambos preenchidos, funcionam como interseção. A referência
-  das metas e dos meses é Bip; na ausência desse par, Emissão.
-- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**.
-  A prévia e o mensal agrupam pelo produto em todos os locais, inclusive PRU,
-  CDMA e local vazio. Não existe grupo separado A2BR PRU. Marcadores verde e
-  amarelo. As consultas agregam todas as notas, sem limite de paginação.
-- Meta efetiva de cada dia/unidade: `ajuste_a1br`/`ajuste_a2br` quando preenchido;
-  se nulo, `meta_a1br`/`meta_a2br`. Ajuste igual a zero substitui a meta original.
-  É substituição, não soma. Se ambos estiverem vazios, a meta é não informada.
-- A meta diária corresponde ao dia selecionado. Para vários dias, o quadro muda
-  para **Meta do período** e soma as metas efetivas dos dias selecionados.
-- O acompanhamento mensal compara a meta efetiva ao realizado nas mesmas datas
-  selecionadas, dividindo o intervalo por mês quando necessário. Um filtro
-  secundário de datas também restringe as notas. Ambos os produtos somam todos os locais.
-- Períodos atravessando meses apresentam um acompanhamento separado para cada
-  mês, sem somar metas ou percentuais incompatíveis.
-- Faltante é limitado a zero; acima da meta é exibido o excedente e o percentual
-  real, inclusive acima de 100%. Meta zero/ausente não produz divisão por zero.
-  Percentual = realizado em TON ÷ meta em TON × 100; faltante = máximo(meta −
-  realizado, 0). Meta igual ao realizado resulta em 100% e faltante 0 TON,
-  tanto por Bip quanto por Emissão. Metas cadastradas em TON não devem receber
-  o peso em kg da tabela de notas sem conversão (1 TON = 1.000 kg).
-  Metas negativas são exibidas para revisão, sem comparação percentual enganosa.
-- Notas com erro são excluídas. Notas classificadas sem peso válido contam como
-  notas, sem somar peso; o relatório avisa. Outros produtos não são
-  classificados por aproximação e são sinalizados como fora dos dois produtos.
-- Peso das notas é convertido de kg para toneladas uma única vez. Metas já
-  armazenadas em toneladas não sofrem conversão. As somas usam precisão decimal.
-- O horário exibido acompanha o computador do usuário na atualização. A consulta
-  é automática após preencher datas válidas e a cada 30 segundos enquanto o
-  relatório estiver aberto e a página visível. Pode atualizar manualmente.
-- Consultas antigas são canceladas ao trocar datas/fechar a janela. Resultados
-  anteriores não permanecem apresentados como se fossem dos filtros novos.
-- Endpoint GET `/metas/recebimento/acompanhamento/`, sem cache, exclusivamente de
-  leitura. Executa três consultas agregadas/de planejamento, independentemente
-  do número de meses. Não consulta MeuDanfe, não cria tabelas, não altera notas,
-  metas, permissões, auditoria ou views do Power BI.
-
-O rollback desta melhoria pode voltar o código ao commit anterior. Não há
-migração ou transformação de dados a desfazer. A promoção permanece condicionada
-à validação do proprietário em homologação; o APK não é alterado.
-
-### Conferência de junho/2026 (emissão, homologação)
-
-A regra anterior excluía 103 notas de AREIA 1 DE BRUCUTU em PRU e separava
-275 notas de AREIA 2 em PRU. A classificação por produto reconcilia os quatro
-agrupamentos existentes: A1BR 1.175 notas / 40.639,160 TON; A2BR 3.574 notas /
-130.125,330 TON. Total 4.749 notas / 170.764,490 TON, igual ao painel.
-
-As metas de junho usadas no teste haviam recebido os números em kg como TON.
-Após a confirmação de que a referência é sempre toneladas, o cadastro desse
-mês foi corrigido pela API auditada da homologação, preservando uma cópia anterior.
-Totais: A1BR 40.639,160 TON e A2BR 130.125,330 TON. Para Emissão de 01/06 a
-30/06, ambos atingem 100,00% e faltante 0,000 TON. Não há conversão automática
-ou alteração de escala nas metas de outros meses; cadastro, API e BI seguem em TON.
+Não há migração nem modificação de dados/metas/BI. Rollback por código.
+Publicação somente na dev_testes; produção aguarda validação do proprietário.

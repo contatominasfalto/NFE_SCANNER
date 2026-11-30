@@ -38,6 +38,7 @@ function applyAccessRules(){
 	if(!hasGroupedReport)setReportsMenuOpen(false);
 	setVisible("openAudit",p.audit);
 	setVisible("metasMenu",p.metas);
+	setVisible("recebimentoWhatsApp",p.metas);
 	if(!p.metas){$("metasSubmenu").hidden=true;$("metasMenuToggle").setAttribute("aria-expanded","false");}
 	setVisible("openSwagger",p.swagger);
 	setVisible("openBatchScan",p.batch);

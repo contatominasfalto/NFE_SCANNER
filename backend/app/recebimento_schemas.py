@@ -4,42 +4,30 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from .time_utils import SAO_PAULO_TZ, local_now
+
 
 class RecebimentoFiltros(BaseModel):
+    """Instantaneo diario por Bip; nenhum filtro manual de datas ou emissao."""
     model_config = ConfigDict(extra="forbid")
-    bip_inicio: date | None = None
-    bip_fim: date | None = None
-    emissao_inicio: date | None = None
-    emissao_fim: date | None = None
-    gerado_em_cliente: datetime | None = None
+    referencia_em: datetime = Field(default_factory=lambda: local_now().replace(tzinfo=SAO_PAULO_TZ))
 
     @model_validator(mode="after")
-    def validar_periodos(self):
-        for prefix, label in (("bip", "Bip"), ("emissao", "Emissão")):
-            start, end = getattr(self, prefix + "_inicio"), getattr(self, prefix + "_fim")
-            if bool(start) != bool(end):
-                raise ValueError(f"Preencha as datas inicial e final de {label}.")
-            if start and start > end:
-                raise ValueError(f"A data inicial de {label} deve ser anterior ou igual à final.")
-            if start and (start.year < 2000 or end.year > 2100):
-                raise ValueError("Use datas entre 2000 e 2100.")
-        if not self.bip_inicio and not self.emissao_inicio:
-            raise ValueError("Preencha ao menos um período completo de Bip ou Emissão.")
-        if self.gerado_em_cliente and self.gerado_em_cliente.tzinfo is None:
-            raise ValueError("O horário do computador deve incluir o fuso horário.")
+    def validar_referencia(self):
+        if self.referencia_em.tzinfo is None:
+            raise ValueError("Informe o instante do clique com fuso horario.")
+        self.referencia_em = self.referencia_em.astimezone(SAO_PAULO_TZ)
+        if not 2000 <= self.referencia_em.year <= 2100:
+            raise ValueError("Use uma referencia entre 2000 e 2100.")
         return self
 
     @property
-    def referencia(self):
-        return "bip" if self.bip_inicio else "emissao"
-
-    @property
     def inicio(self):
-        return self.bip_inicio or self.emissao_inicio
+        return self.referencia_em.date()
 
     @property
     def fim(self):
-        return self.bip_fim or self.emissao_fim
+        return self.inicio
 
 
 class RecebimentoRealizado(BaseModel):
@@ -79,7 +67,7 @@ class RecebimentoMes(BaseModel):
 
 
 class RecebimentoRelatorio(BaseModel):
-    referencia: Literal["bip", "emissao"]
+    referencia: Literal["bip"]
     filtros: RecebimentoFiltros
     gerado_em: datetime
     previa: list[RecebimentoRealizado]
