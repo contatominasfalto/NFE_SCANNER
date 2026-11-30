@@ -59,7 +59,7 @@ class ThroughputPanelTests(unittest.TestCase):
         self.assertIn('setVisible("openTpheReport",p.tphe)', self.javascript)
         self.assertIn('name="billingModule" value="tphb"', self.html)
         self.assertIn('name="billingModule" value="tphe"', self.html)
-        self.assertIn('user:["notes","reports","tphb","tphe"]', self.javascript)
+        self.assertIn('user:["notes","reports","tphb","tphe","whatsapp_report"]', self.javascript)
         self.assertIn('result.horas||[]', self.javascript)
         self.assertIn('result.dias_mes||[]', self.javascript)
         self.assertIn('result.meses_ano||[]', self.javascript)

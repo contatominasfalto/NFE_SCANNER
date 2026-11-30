@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 from sqlalchemy.orm import Session
 
 from .access_control import has_access, profile_allows
@@ -11,6 +11,8 @@ from .metas_bi import metas_bi_status
 from .metas_models import MetaMes
 from .metas_schemas import MetaMesInput, MetaMesResponse, MetaMesSummary, MetaMesUpdate, MetaTipo
 from .metas_service import delete_month, find_month, month_payload, save_month, summary
+from .recebimento_schemas import RecebimentoFiltros, RecebimentoRelatorio
+from .recebimento_service import build_receiving_report
 
 
 Ano = Annotated[int, Path(ge=2000, le=2100)]
@@ -26,6 +28,11 @@ def create_metas_router(authenticate):
             raise HTTPException(403, "Usuário sem permissão para esta operação no módulo Metas.")
         return user
 
+    def permitted_report_user(user=Depends(authenticate)):
+        if not has_access(user, "whatsapp_report", "view"):
+            raise HTTPException(403, "Usuário sem permissão para o Relatório WhatsApp.")
+        return user
+
     @router.get("/bi/status/", summary="Verificar views de Metas para Power BI (Admin)")
     def bi_status(user=Depends(authenticate), db: Session = Depends(get_db)):
         if not profile_allows(user, "manage"):
@@ -34,6 +41,11 @@ def create_metas_router(authenticate):
             return metas_bi_status(db)
         except ValueError as error:
             raise HTTPException(501, str(error)) from error
+
+    @router.get("/recebimento/acompanhamento/", response_model=RecebimentoRelatorio, summary="Relatório Acompanhamento Recebimento")
+    def receiving_report(filtros: Annotated[RecebimentoFiltros, Query()], response: Response, user=Depends(permitted_report_user), db: Session = Depends(get_db)):
+        response.headers["Cache-Control"] = "no-store"
+        return build_receiving_report(db, filtros)
 
     @router.get("/{tipo}/meses/", response_model=list[MetaMesSummary])
     def list_months(tipo: MetaTipo, user=Depends(permitted_user), db: Session = Depends(get_db)):

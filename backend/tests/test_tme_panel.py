@@ -103,7 +103,7 @@ class TmePanelTests(unittest.TestCase):
         self.assertIn("canDownload:!!actions.report_download", self.javascript)
         self.assertIn("download:!!modules.notes&&!!actions.download", self.javascript)
         self.assertIn("canDownloadXml=getPermissions().download", self.javascript)
-        self.assertIn('viewer:["notes","reports","tme","tmac","tphb","tphe"]', self.javascript)
+        self.assertIn('viewer:["notes","reports","tme","tmac","tphb","tphe","whatsapp_report"]', self.javascript)
 
     def test_user_modal_uses_maximized_organized_layout(self):
         self.assertIn('id="usersModalSection"', self.html)

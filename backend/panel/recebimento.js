@@ -1,0 +1,187 @@
+/* Acompanhamento somente de leitura; calculos e consultas ficam no backend. */
+(() => {
+    const groupNames = { a1br: "A1BR", a2br: "A2BR" };
+    const number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const integer = new Intl.NumberFormat("pt-BR");
+    const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    let controller = null, requestId = 0, busy = false, ready = false;
+    const dialog = $("recebimentoReportDialog");
+    const allowed = () => !!currentUser?.permissions?.modules?.whatsapp_report;
+    const displayDate = value => value.split("-").reverse().join("/");
+    const tonsValue = value => value == null ? "Não informada" : `${number.format(Number(value))} TON`;
+    const marker = group => `<span class="receiving-marker ${group}" aria-hidden="true"></span>`;
+
+    function setStatus(text, error = false) {
+        $("recebimentoReportStatus").textContent = text;
+        $("recebimentoReportStatus").classList.toggle("error", error);
+    }
+
+    function showEmpty(text) {
+        $("recebimentoReportResults").hidden = true;
+        $("recebimentoReportEmpty").hidden = false;
+        $("recebimentoReportEmpty").textContent = text;
+        $("recebimentoLastUpdate").textContent = "";
+    }
+
+    function cancelRequest() {
+        controller?.abort();
+        controller = null;
+        requestId++;
+        $("recebimentoReportSection").setAttribute("aria-busy", "false");
+
+    }
+
+    function targetDetails(target) {
+        const details = [];
+        if (target.dias_com_ajuste) details.push(`${target.dias_com_ajuste} dia(s) com ajuste`);
+        if (target.dias_sem_meta) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
+        if (target.dias_meta_negativa) details.push("Meta negativa: revisar planejamento");
+        return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
+    }
+
+    function monthlyUnit(item) {
+        const group = item.unidade.toLowerCase(), target = item.meta;
+        let balance;
+        if (target.toneladas == null) balance = "Sem meta informada";
+        else if (target.dias_meta_negativa) balance = "Meta negativa: revisar planejamento";
+        else if (Number(item.excedente_ton) > 0) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
+        else if (Number(item.faltam_ton) === 0) balance = `Meta atingida · Faltam ${tonsValue(item.faltam_ton)}`;
+        else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
+        const percentage = item.percentual == null ? "Sem percentual" : `${percent.format(Number(item.percentual))}%`;
+        const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
+        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${item.unidade}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+    }
+
+    function render(result) {
+        const start = result.meses[0].realizado_inicio;
+        const basis = "Bip";
+        const updated = new Date(result.gerado_em);
+        const generatedTime = updated.toLocaleTimeString("pt-BR", {
+            timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+        });
+        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}\nHora que gerou relatório: ${generatedTime}`;
+        $("recebimentoTargetTitle").textContent = "Meta dia";
+        $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
+        $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
+        $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(item => `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div>${targetDetails(item)}</div>`).join("");
+        $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
+            const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}</section>`;
+        }).join("");
+        const warnings = [];
+        if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");
+        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos dois grupos de produto deste relatório.`);
+        if (result.notas_sem_peso_valido) warnings.push(`${integer.format(result.notas_sem_peso_valido)} nota(s) classificadas têm peso ausente ou inválido: entram na contagem, sem somar toneladas.`);
+        const monthlyUnknown = result.meses.reduce((sum, month) => sum + month.notas_nao_classificadas, 0);
+        const monthlyWeight = result.meses.reduce((sum, month) => sum + month.notas_sem_peso_valido, 0);
+        if (monthlyUnknown > result.notas_nao_classificadas) warnings.push(`No acumulado mensal, ${integer.format(monthlyUnknown)} nota(s) não correspondem aos grupos do relatório.`);
+        if (monthlyWeight > result.notas_sem_peso_valido) warnings.push(`No acumulado mensal, ${integer.format(monthlyWeight)} nota(s) classificadas não têm peso válido.`);
+        $("recebimentoWarnings").textContent = warnings.join(" ");
+        $("recebimentoWarnings").hidden = !warnings.length;
+        $("recebimentoLastUpdate").textContent = `Referência: ${updated.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })} · horário de Brasília`;
+        $("recebimentoReportEmpty").hidden = true;
+        $("recebimentoReportResults").hidden = false;
+        setStatus("Relatório diário por Bip pronto.");
+    }
+
+    async function loadReport(instant) {
+        cancelRequest();
+        ready = false;
+        const id = requestId;
+        controller = new AbortController();
+        const params = new URLSearchParams({ referencia_em: instant.toISOString() });
+        $("recebimentoReportSection").setAttribute("aria-busy", "true");
+        showEmpty("Consultando o recebimento do dia...");
+        setStatus("Preparando relatório diário por Bip...");
+        try {
+            const response = await fetch(`/metas/recebimento/acompanhamento/?${params}`, { credentials: "include", cache: "no-store", signal: controller.signal });
+            const data = await response.json();
+            if (!response.ok) {
+                const detail = Array.isArray(data.detail) ? data.detail.map(item => item.msg).join("; ") : data.detail;
+                throw new Error(detail || `Erro ${response.status}`);
+            }
+            if (id !== requestId || !dialog.open) throw new Error("Relatório fechado.");
+            render(data);
+            ready = true;
+        } catch (error) {
+            if (id === requestId && dialog.open) {
+                setStatus(error.message || "Não foi possível consultar o recebimento.", true);
+                showEmpty("Não foi possível gerar o relatório. Feche e tente novamente.");
+            }
+            throw error;
+        } finally {
+            if (id === requestId) {
+                controller = null;
+                $("recebimentoReportSection").setAttribute("aria-busy", "false");
+            }
+        }
+    }
+
+    async function captureModal() {
+        if (!ready || !dialog.open) throw new Error("O relatório ainda não está pronto.");
+        await document.fonts.ready;
+        const section = $("recebimentoReportSection");
+        // Expandir somente o clone: inclui todos os cards mesmo no celular/com rolagem.
+        const canvas = await html2canvas(section, {
+            backgroundColor: "#ffffff", scale: 2, logging: false,
+            windowWidth: 1440, windowHeight: 1000,
+            onclone: doc => {
+                const copy = doc.getElementById("recebimentoReportSection");
+                const modal = doc.getElementById("recebimentoReportDialog");
+                modal.style.cssText = "position:absolute;inset:0 auto auto 0;display:block;width:1360px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0";
+                copy.classList.remove("maximized");
+                copy.style.cssText = "position:relative;inset:auto;width:1360px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;padding:24px;background:white";
+                doc.getElementById("recebimentoReportResults").style.cssText = "overflow:visible;flex:none;min-height:0";
+                copy.querySelector(".receiving-criteria").hidden = true;
+            },
+        });
+        if (!dialog.open) throw new Error("Relatório fechado.");
+        return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Não foi possível gerar a imagem.")), "image/png"));
+    }
+
+    function setBusy(value) {
+        busy = value;
+        $("recebimentoWhatsApp").disabled = value;
+        $("recebimentoCopy").disabled = value || !ready;
+    }
+
+    async function copyReport(openNew = false) {
+        if (busy || !allowed()) return;
+        setBusy(true);
+        let image;
+        const supportsClipboard = !!(navigator.clipboard?.write && window.ClipboardItem);
+        try {
+            if (openNew) {
+                const instant = new Date();
+                if (!dialog.open) dialog.showModal();
+                setModalMaximized("recebimentoReportSection", true);
+                image = loadReport(instant).then(captureModal);
+            } else image = captureModal();
+            // Iniciar a escrita no gesto do clique; o PNG e resolvido após a consulta.
+            image.catch(() => {});
+            if (!supportsClipboard) {
+                await image;
+                throw new Error("Este navegador não permite copiar imagens. Abra no Edge ou Chrome com HTTPS.");
+            }
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": image })]);
+            if (dialog.open) setStatus("Imagem copiada! Use Ctrl+V no WhatsApp para colar o relatório.");
+            toast("Imagem copiada. Cole com Ctrl+V no WhatsApp.");
+        } catch (error) {
+            if (image) await image.catch(() => {});
+            if (dialog.open) setStatus(ready && supportsClipboard ? "A cópia foi bloqueada. Clique em Copiar imagem e permita o acesso à área de transferência." : error.message, true);
+        } finally { setBusy(false); }
+    }
+
+    function closeReport() {
+        cancelRequest();
+        ready = false;
+        dialog.close();
+        setModalMaximized("recebimentoReportSection", false);
+    }
+
+    $("recebimentoWhatsApp").addEventListener("click", () => copyReport(true));
+    $("recebimentoCopy").addEventListener("click", () => copyReport());
+    $("recebimentoReportClose").addEventListener("click", closeReport);
+    $("recebimentoReportFooterClose").addEventListener("click", closeReport);
+    dialog.addEventListener("cancel", event => { event.preventDefault(); closeReport(); });
+})();

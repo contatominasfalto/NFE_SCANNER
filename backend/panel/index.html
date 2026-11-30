@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261109-01">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261130-06">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -76,6 +76,7 @@
         <h1>Notas fiscais</h1>
       </div>
       <div class="top-actions">
+        <button class="secondary export-action" id="recebimentoWhatsApp" type="button" hidden>Relatório WhatsApp</button>
         <button class="secondary export-action" id="downloadAll">↓ Gerar XML</button>
         <button class="secondary export-action" id="downloadTableExcel">↓ Baixar Excel</button>
         <span id="lastUpdate">Aguardando atualização</span>
@@ -191,6 +192,7 @@
         <fieldset class="billing-modules"><legend>Módulos permitidos</legend>
           <label class="module-option"><input type="checkbox" name="billingModule" value="notes"><span><strong>Notas Fiscais</strong><small>Consulta e operação de notas</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="reports"><span><strong>Relatório Standard</strong><small>Indicadores operacionais</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tme"><span><strong>Relatório TME</strong><small>Intervalo entre emissões</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tmac"><span><strong>Relatório TMAC</strong><small>Tempo até o recebimento</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphb"><span><strong>Relatório TPHB</strong><small>Toneladas por hora bipada</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphe"><span><strong>Relatório TPHE</strong><small>Toneladas por hora emitida</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="users"><span><strong>Usuários</strong><small>Gestão de acessos</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="audit"><span><strong>Rastreabilidade</strong><small>Histórico de alterações</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="swagger"><span><strong>Swagger API</strong><small>Documentação dos endpoints</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="metas"><span><strong>Metas</strong><small>Planejamento de expedição e recebimento</small></span></label>
+          <label class="module-option"><input type="checkbox" name="billingModule" value="whatsapp_report"><span><strong>Relatório WhatsApp</strong><small>Gerar e copiar o acompanhamento diário</small></span></label>
         </fieldset>
       </form>
       <section class="users-list-panel"><div class="users-list-title"><div><h3>Usuários cadastrados</h3><p>Consulte perfil, situação e permissões de acesso.</p></div></div><div class="users-list-heading"><span>Usuário</span><span>Perfil</span><span>Situação</span><span>Módulos permitidos</span><span>Ações</span></div><div class="billing-list" id="billingList"></div></section>
@@ -396,7 +398,7 @@
   <dialog id="metasDialog" aria-labelledby="metasTitle">
     <section class="modal xlarge metas-modal" id="metasModalSection">
       <header>
-        <div><p class="eyebrow">PLANEJAMENTO MENSAL · TONELADAS</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
+        <div><p class="eyebrow">PLANEJAMENTO MENSAL · ENTRADA EM KG</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
         <div class="modal-actions"><button class="icon-button" type="button" data-maximize="metasModalSection" aria-label="Maximizar metas" title="Maximizar metas">□</button><button class="icon-button" id="metasClose" type="button" aria-label="Fechar metas">×</button></div>
       </header>
       <div class="metas-toolbar">
@@ -407,13 +409,40 @@
           <button class="primary" type="submit" id="metasNew">＋ Criar mês</button>
         </form>
       </div>
-      <p class="metas-help" id="metasHelp">Valores em toneladas, com até três casas decimais. Campos vazios representam dias sem meta informada.</p>
+      <p class="metas-help" id="metasHelp">Quantidades em kg, como no painel. Ex.: 37130 kg = 37,130 TON. Campos vazios representam dias sem meta informada.</p>
       <div id="metasMessage" class="metas-message" role="status" aria-live="polite"></div>
       <div id="metasEmpty" class="metas-empty">Nenhum mês selecionado. Consulte os meses cadastrados ou crie um planejamento.</div>
       <div class="metas-table-wrap" id="metasTableWrap" hidden>
-        <table class="metas-table"><caption id="metasCaption">Planejamento mensal em toneladas</caption><thead id="metasTableHead"></thead><tbody id="metasTableBody"></tbody><tfoot id="metasTableFoot"></tfoot></table>
+        <table class="metas-table"><caption id="metasCaption">Planejamento mensal em kg</caption><thead id="metasTableHead"></thead><tbody id="metasTableBody"></tbody><tfoot id="metasTableFoot"></tfoot></table>
       </div>
       <footer class="metas-footer"><span id="metasDirty" role="status" aria-live="polite"></span><button class="secondary" id="metasCancel" type="button" hidden>Cancelar edição</button><button class="secondary" id="metasEdit" type="button" hidden>Editar mês</button><button class="danger" id="metasDelete" type="button" hidden>Excluir mês</button><button class="primary" id="metasSave" type="button" hidden>Salvar metas</button><button class="secondary" id="metasFooterClose" type="button">Fechar</button></footer>
+    </section>
+  </dialog>
+
+  <dialog id="recebimentoReportDialog" aria-labelledby="recebimentoReportTitle">
+    <section class="modal xlarge receiving-modal" id="recebimentoReportSection">
+      <header>
+        <div><p class="eyebrow">META · OPERAÇÃO DE RECEBIMENTO</p><h2 id="recebimentoReportTitle">Relatório Acompanhamento Recebimento</h2><small>Recebimento diário por Bip, em toneladas, até o horário do clique.</small></div>
+        <div class="modal-actions" data-html2canvas-ignore><button class="icon-button" type="button" data-maximize="recebimentoReportSection" title="Maximizar relatório" aria-label="Maximizar relatório">□</button><button class="icon-button" type="button" id="recebimentoReportClose" title="Fechar relatório" aria-label="Fechar relatório">×</button></div>
+      </header>
+      <div id="recebimentoReportStatus" class="receiving-status" role="status" aria-live="polite" data-html2canvas-ignore>Consultando o recebimento do dia...</div>
+      <div id="recebimentoReportEmpty" class="metas-empty">Preparando o relatório diário...</div>
+      <div id="recebimentoReportResults" class="receiving-results" hidden>
+        <div class="receiving-grid">
+          <section class="receiving-card"><h3>Prévia do Recebimento</h3><p id="recebimentoPreviewPeriod" class="receiving-period"></p><div id="recebimentoPreviewRows"></div></section>
+          <section class="receiving-card"><h3 id="recebimentoTargetTitle">Meta dia</h3><p id="recebimentoTargetPeriod" class="receiving-period"></p><div id="recebimentoTargetRows"></div></section>
+          <section class="receiving-card receiving-month-card"><h3>Acompanhamento mês</h3><div id="recebimentoMonthlyRows"></div></section>
+        </div>
+        <div id="recebimentoWarnings" class="receiving-warnings" role="status"></div>
+        <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
+          <li>A1BR = AREIA 1 DE BRUCUTU. A2BR = AREIA 2 DE BRUCUTU. Ambos incluem todos os locais.</li>
+          <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
+          <li>Realizado por Bip do início do dia até o clique, comparado à meta desse dia. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
+          <li>Na prévia e no mensal, cada produto reúne todos os locais. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
+          <li>A referência usa o horário de Brasília no instante do clique. O relatório fica fixo; um novo clique gera uma nova referência.</li>
+        </ul></details>
+      </div>
+      <footer><small id="recebimentoLastUpdate"></small><button class="secondary" type="button" id="recebimentoCopy" data-html2canvas-ignore>Copiar imagem</button><button class="secondary" type="button" id="recebimentoReportFooterClose" data-html2canvas-ignore>Fechar</button></footer>
     </section>
   </dialog>
 
@@ -457,7 +486,9 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261109-01"></script>
-  <script src="/painel-assets/metas.js?v=20261109-01"></script>
+  <script src="/painel-assets/app.js?v=20261130-08"></script>
+  <script src="/painel-assets/metas.js?v=20261130-05"></script>
+  <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
+  <script src="/painel-assets/recebimento.js?v=20261130-08"></script>
 </body>
 </html>

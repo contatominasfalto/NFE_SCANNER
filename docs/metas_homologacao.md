@@ -12,8 +12,12 @@ A publicação em produção depende de nova aprovação após a homologação.
   todos os dias do período. Fevereiro considera os anos bissextos.
 - Expedição tem as metas **A1BR** e **A2BR**.
 - Recebimento tem metas **A1BR/A2BR** e ajustes **A1BR/A2BR**.
-- Os valores são em **toneladas**, com até três casas decimais. A entrada aceita
-  `1234,567`, `1.234,567` ou `1234.567`; a tela mostra `1.234,567`.
+- Todos os campos de metas e ajustes recebem **kg inteiros**, no formato da
+  coluna Quantidade do painel, sem separador de milhar. Ex.: `37130` salva
+  `37.130` TON e reabre como `37130` kg. Totais da tabela também são em kg.
+  Banco, API, relatorio e Power BI continuam em TON. Nenhum dado antigo é
+  convertido no banco. Quantidades fracionárias em kg são rejeitadas sem
+  arredondamento, respeitando a precisão atual de 0,001 TON (= 1 kg).
 - Campos vazios permanecem vazios no banco; zero é um valor informado.
 - Metas não podem ser negativas. Ajustes podem ser positivos ou negativos,
   permitindo correções. Ajustes e metas têm totais gerais separados, como no
@@ -84,3 +88,68 @@ Os testes HTTP cobrem CRUD, auditoria atômica, restauração após falha,
 concorrência, duplicidade, permissões, calendários, limites e precisão decimal.
 O DDL também é compilado para PostgreSQL. A validação real em PostgreSQL é
 feita no serviço de homologação após o deploy, nunca usando o banco produtivo.
+
+## Relatório WhatsApp / Acompanhamento Recebimento
+
+- Botão **Relatório WhatsApp** no topo, imediatamente antes de **Gerar XML**.
+  Abre o modal, consulta o dia e copia somente o relatório como PNG. Depois,
+  usar **Ctrl+V** no WhatsApp. Não envia mensagens automaticamente.
+- **Copiar imagem** no modal repete a cópia sem mudar a referência ou consultar
+  os dados novamente. Se o navegador bloquear, permitir a área de transferência
+  e clicar nesse botão. Usar navegador com Clipboard API e HTTPS (Edge/Chrome).
+- Acesso ao acompanhamento somente pelo botão **Relatório WhatsApp** do painel.
+  O submenu Meta possui apenas Expedição e Recebimento. O botão exige permissão
+  `whatsapp_report`, independente de `metas`; Admin, Standard e Viewer com o
+  módulo podem consultar/copiar, sem escrita.
+- Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
+  Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
+  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
+  e "Hora que gerou relatório: HH:mm", usando o mesmo instante do clique.
+  Emissão e filtros da tabela principal não interferem no relatório.
+- Removidos os quatro campos de datas, Atualizar, Limpar filtros, interseção
+  com Emissão, intervalos de vários dias/meses e atualização a cada 30 s
+  deste relatório. Os filtros e a atualização da tabela principal permanecem.
+- Prévia e acompanhamento usam o realizado do **dia**, comparado à meta desse
+  mesmo dia. O nome do mês apenas identifica o planejamento ao qual o dia pertence.
+- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, em todos os locais.
+  Sem grupo separado A2BR PRU; sem aproximação com materiais diferentes.
+- Valores em **toneladas**. Peso das notas convertido de kg uma única vez.
+  Na API/banco, metas já são TON: o relatório não as converte novamente.
+  A tabela recebe kg e converte para TON somente ao salvar.
+- Ajuste preenchido substitui a meta original; nulo usa a original; zero é
+  respeitado. Meta ausente/zero não gera divisão por zero. Meta negativa é
+  sinalizada, sem percentual enganoso.
+- Percentual = realizado / meta * 100; faltante = máximo(meta - realizado, 0).
+  Acima de 100% mostra excedente; valores iguais mostram 100% e faltante zero.
+- Notas com erro são excluídas. Peso inválido não soma TON, mantendo contagem
+  de notas classificadas e aviso. Outros produtos geram aviso.
+- GET `/metas/recebimento/acompanhamento/?referencia_em=<ISO com fuso>`.
+  Sem parâmetro, utiliza o instante atual do servidor. Datas manuais antigas
+  são rejeitadas; resposta sem cache. Duas consultas agregadas, somente leitura.
+- Imagem gerada localmente com **html2canvas 1.4.1**, pacote npm oficial,
+  MIT, em `backend/panel/vendor/`, com licença preservada. Sem serviço externo
+  para captura. Captura completa mesmo com rolagem/celular, excluindo painel
+  de fundo, controles e mensagens de cópia. Não pede captura de tela do usuário.
+
+Não há migração nem modificação de dados/metas/BI. Rollback por código.
+Publicação somente na dev_testes; produção aguarda validação do proprietário.
+
+## Módulo independente Relatório WhatsApp
+
+A opção aparece ao lado de Metas na Gestão de Usuários e começa marcada para
+Admin, Standard e Viewer. Contas existentes também recebem acesso inicial, sem
+alterar os outros módulos ou gravar atualizações em massa no banco. O novo módulo
+pode ser desmarcado inclusive para administradores editáveis; contas protegidas
+e demais poderes de Admin continuam com as proteções existentes.
+
+O codigo `whatsapp_report` controla o botao, o JavaScript e a rota GET
+`/metas/recebimento/acompanhamento/`. Metas continua controlando seu proprio CRUD.
+Sem WhatsApp, a API responde 403 mesmo que Metas esteja habilitado. Sem Metas,
+WhatsApp habilitado permite apenas o relatorio, sem acesso ao planejamento.
+
+Compatibilidade: listas antigas em `users.module_access` recebem WhatsApp por
+padrao. Ao salvar uma selecao sem esse modulo, `serialize_modules` registra o
+marcador interno `!whatsapp_report`; ao reabilitar, remove o marcador. Assim,
+reiniciar o servico nao restaura um acesso desmarcado. O marcador nao integra
+as opcoes publicas nem a resposta de permissoes. Sem nova coluna, migracao,
+SQL direto ou mudanca em `ensure_schema()`. JSON invalido falha sem permissoes.

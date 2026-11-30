@@ -1,0 +1,132 @@
+"""Acompanhamento de recebimento: consultas agregadas, sem gravacoes."""
+
+import re
+import unicodedata
+from datetime import datetime, time
+from decimal import Decimal, ROUND_HALF_UP
+
+from sqlalchemy import Numeric, and_, case, cast, func, or_
+
+from .metas_models import MetaDia, MetaMes
+from .models import NotaFiscal
+from .recebimento_schemas import RecebimentoFiltros
+
+
+# Regra do relatorio: A1BR = AREIA 1 DE BRUCUTU; A2BR = AREIA 2 DE BRUCUTU.
+# O local de recebimento nao altera o produto nem cria um terceiro grupo.
+PRODUCT_NAMES = {"a1br": "AREIA 1 DE BRUCUTU", "a2br": "AREIA 2 DE BRUCUTU"}
+GROUPS = tuple(PRODUCT_NAMES)
+ZERO = Decimal("0")
+
+
+def round_ton(value):
+    return value.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+
+
+def normalize(value):
+    value = unicodedata.normalize("NFKD", value or "")
+    value = "".join(char for char in value if not unicodedata.combining(char))
+    return re.sub(r"[^A-Z0-9]", "", value.upper())
+
+
+def classify_product(product):
+    # Apenas nomes/abreviacoes reconhecidos, sem aproximacao com outros materiais.
+    name = normalize(product)
+    for group, canonical in PRODUCT_NAMES.items():
+        if name in {normalize(canonical), normalize(canonical.replace(" DE ", " ")), group.upper()}:
+            return group
+    return None
+
+
+def aggregate_notes(db, filters):
+    # Do inicio do dia de Bip ate o instante exato do clique (America/Sao_Paulo).
+    valid_weight = and_(NotaFiscal.quantidade.is_not(None), NotaFiscal.quantidade >= 0, NotaFiscal.quantidade < float("inf"))
+    query = db.query(
+        NotaFiscal.produto, NotaFiscal.local,
+        func.count(NotaFiscal.id).label("notas"),
+        func.sum(case((valid_weight, cast(NotaFiscal.quantidade, Numeric(30, 6))), else_=0)).label("kg"),
+        func.sum(case((valid_weight, 0), else_=1)).label("sem_peso"),
+    ).filter(
+        or_(NotaFiscal.erro_salvamento.is_(False), NotaFiscal.erro_salvamento.is_(None)),
+        func.upper(func.trim(func.coalesce(NotaFiscal.numero_nf, ""))) != "ERRO",
+    )
+    query = query.filter(
+        NotaFiscal.data_cadastro >= datetime.combine(filters.inicio, time.min),
+        NotaFiscal.data_cadastro <= filters.referencia_em.replace(tzinfo=None),
+    )
+    return query.group_by(NotaFiscal.produto, NotaFiscal.local).all()
+
+
+def grouped_totals(rows):
+    result = {key: {"grupo": key, "notas": 0, "toneladas": ZERO, "notas_sem_peso_valido": 0} for key in GROUPS}
+    unknown = 0
+    for row in rows:
+        group = classify_product(row.produto)
+        if not group:
+            # Registros de erro antigos podem nao ter o flag preenchido.
+            if normalize(row.produto) != "ERRO":
+                unknown += row.notas
+            continue
+        item = result[group]
+        item["notas"] += row.notas
+        item["toneladas"] += Decimal(str(row.kg or 0)) / Decimal("1000")
+        item["notas_sem_peso_valido"] += int(row.sem_peso or 0)
+    # Manter precisao integral ate a comparacao e arredondar apenas na resposta.
+    return result, unknown
+
+
+def effective_meta(day, unit):
+    if day is None:
+        return None, False
+    suffix = unit.lower()
+    adjusted = getattr(day, "ajuste_" + suffix)
+    return (adjusted, True) if adjusted is not None else (getattr(day, "meta_" + suffix), False)
+
+
+def daily_meta(day, unit):
+    value, adjusted = effective_meta(day, unit)
+    informed = value is not None
+    return {
+        "unidade": unit, "toneladas": value,
+        "dias_informados": int(informed), "dias_sem_meta": int(not informed),
+        "dias_com_ajuste": int(informed and adjusted),
+        "dias_meta_negativa": int(informed and value < 0),
+    }
+
+
+def compare_month(unit, actual, target):
+    # Meta ja esta em TON; realizado foi convertido de kg uma unica vez.
+    # Nao inferir unidade pelo tamanho do numero nem ajustar a escala da meta.
+    goal = target["toneladas"]
+    valid_goal = goal is not None and not target["dias_meta_negativa"]
+    return {
+        "unidade": unit,
+        "realizado_ton": round_ton(actual["toneladas"]), "notas": actual["notas"], "meta": target,
+        "faltam_ton": round_ton(max(goal - actual["toneladas"], ZERO)) if valid_goal else None,
+        "excedente_ton": round_ton(max(actual["toneladas"] - goal, ZERO)) if valid_goal else None,
+        "percentual": (actual["toneladas"] * 100 / goal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if valid_goal and goal > 0 else None,
+    }
+
+
+def build_receiving_report(db, filters: RecebimentoFiltros):
+    preview, unknown = grouped_totals(aggregate_notes(db, filters))
+    days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
+        MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
+    ).all()}
+    targets = [daily_meta(days.get(filters.inicio), unit) for unit in ("A1BR", "A2BR")]
+    months = [{
+        "ano": filters.inicio.year, "mes": filters.inicio.month,
+        "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
+        "unidades": [compare_month(target["unidade"], preview[target["unidade"].lower()], target) for target in targets],
+        "notas_nao_classificadas": unknown,
+        "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
+    }]
+    result = {
+        "referencia": "bip", "filtros": filters,
+        "gerado_em": filters.referencia_em,
+        "previa": [{**item, "toneladas": round_ton(item["toneladas"])} for item in preview.values()],
+        "metas_periodo": targets,
+        "meses": months, "notas_nao_classificadas": unknown,
+        "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
+    }
+    return result

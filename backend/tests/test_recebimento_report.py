@@ -1,0 +1,224 @@
+import unittest
+from calendar import monthrange
+from datetime import date, datetime
+from decimal import Decimal
+
+from fastapi.testclient import TestClient
+from sqlalchemy import event
+
+from metas_fixture import create_fixture, model_module, models
+
+
+class RecebimentoReportTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.engine, self.sessions = create_fixture()
+        models.NotaFiscal.__table__.create(self.engine, checkfirst=True)
+        self.client = TestClient(self.app, raise_server_exceptions=False)
+        self.headers = {"X-Test-User": "admin"}
+        self.path = "/metas/recebimento/acompanhamento/"
+        self.day = {"referencia_em": "2026-11-28T12:00:00-03:00"}
+        self.sequence = 0
+
+    def tearDown(self):
+        self.client.close()
+        self.engine.dispose()
+
+    def note(self, product="AREIA 1 DE BRUCUTU", local="CDMA", kg=1000, bip="2026-11-28T12:00:00", emission=None, error=False, number=None):
+        self.sequence += 1
+        with self.sessions() as db:
+            db.add(models.NotaFiscal(
+                numero_nf=number or str(self.sequence), produto=product, local=local,
+                quantidade=kg, data_cadastro=datetime.fromisoformat(bip),
+                data_emissao=datetime.fromisoformat(emission or bip), erro_salvamento=error,
+            ))
+            db.commit()
+
+    def goals(self, year=2026, month=11, **values):
+        rows = [{"data": date(year, month, day).isoformat(), **values} for day in range(1, monthrange(year, month)[1] + 1)]
+        response = self.client.post("/metas/recebimento/", json={"ano": year, "mes": month, "dias": rows}, headers=self.headers)
+        self.assertEqual(response.status_code, 201, response.text)
+        return response.json()
+
+    def report(self, params=None):
+        response = self.client.get(self.path, params=params or self.day, headers=self.headers)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+        return response.json()
+
+    def test_preview_has_two_groups_in_order_and_kg_are_converted_once(self):
+        self.note(kg=1500)
+        self.note(product="AREIA 2 DE BRUCUTU", kg=2500)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=3500)
+        report = self.report()
+        self.assertEqual([item["grupo"] for item in report["previa"]], ["a1br", "a2br"])
+        self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("6.000")])
+        self.assertEqual([item["notas"] for item in report["previa"]], [1, 2])
+
+    def test_product_normalization_ignores_location_without_matching_other_materials(self):
+        self.note(product=" areia  1 - de brucutu ", local=" cdma ")
+        self.note(product="AREIA 10 DE BRUCUTU")
+        self.note(product="AREIA 1 DE BRUCUTU", local="PRU")
+        self.note(product="BRITA")
+        self.note(product="AREIA 1 DE BRUCUTU; OUTRO PRODUTO")
+        report = self.report()
+        self.assertEqual(report["previa"][0]["notas"], 2)
+        self.assertEqual(report["notas_nao_classificadas"], 3)
+
+    def test_product_is_classified_even_with_empty_or_other_location(self):
+        self.note(local=None)
+        self.note(local="OUTRO")
+        self.note(product="AREIA 2 DE BRUCUTU", local="")
+        result = self.report()
+        self.assertEqual([row["notas"] for row in result["previa"]], [2, 1])
+        self.assertEqual(result["notas_nao_classificadas"], 0)
+
+    def test_error_notes_are_excluded_and_invalid_weight_keeps_only_note_count(self):
+        self.note(error=True)
+        self.note(number="ERRO")
+        self.note(product="ERRO")
+        self.note(kg=1000)
+        for weight in [None, -100, float("inf"), float("nan")]:
+            self.note(kg=weight)
+        result = self.report()
+        self.assertEqual(result["previa"][0]["notas"], 5)
+        self.assertEqual(Decimal(result["previa"][0]["toneladas"]), Decimal("1"))
+        self.assertEqual(result["notas_sem_peso_valido"], 4)
+        self.assertEqual(result["notas_nao_classificadas"], 0)
+
+    def test_adjustment_overrides_original_and_zero_is_not_treated_as_blank(self):
+        self.goals(meta_a1br="10", meta_a2br="20")
+        with self.sessions() as db:
+            day = db.query(model_module.MetaDia).filter_by(data=date(2026, 11, 28)).one()
+            day.ajuste_a1br = Decimal("12.125")
+            day.ajuste_a2br = Decimal("0")
+            db.commit()
+        result = self.report()
+        self.assertEqual(Decimal(result["metas_periodo"][0]["toneladas"]), Decimal("12.125"))
+        self.assertEqual(Decimal(result["metas_periodo"][1]["toneladas"]), Decimal("0"))
+        self.assertEqual(result["metas_periodo"][0]["dias_com_ajuste"], 1)
+        monthly = result["meses"][0]["unidades"]
+        self.assertEqual(Decimal(monthly[0]["meta"]["toneladas"]), Decimal("12.125"))
+        self.assertEqual(Decimal(monthly[1]["meta"]["toneladas"]), Decimal("0"))
+
+    def test_original_is_used_when_adjustment_is_blank(self):
+        self.goals(meta_a1br="4.250", meta_a2br="3.125")
+        targets = self.report()["metas_periodo"]
+        self.assertEqual(Decimal(targets[0]["toneladas"]), Decimal("4.250"))
+        self.assertEqual(targets[0]["dias_com_ajuste"], 0)
+
+    def test_absent_goal_is_distinct_from_zero_and_does_not_create_percentage(self):
+        self.note()
+        result = self.report()
+        self.assertIsNone(result["metas_periodo"][0]["toneladas"])
+        item = result["meses"][0]["unidades"][0]
+        self.assertIsNone(item["percentual"])
+        self.assertIsNone(item["faltam_ton"])
+        self.assertEqual(item["meta"]["dias_sem_meta"], 1)
+        self.goals(meta_a1br="0")
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("0"))
+        self.assertIsNone(item["percentual"])
+
+    def test_negative_effective_goal_is_shown_without_misleading_comparison(self):
+        self.goals(meta_a1br="10", ajuste_a1br="-1")
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(item["meta"]["dias_meta_negativa"], 1)
+        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("-1"))
+        self.assertIsNone(item["percentual"])
+        self.assertIsNone(item["excedente_ton"])
+
+    def test_all_notes_are_aggregated_without_ui_pagination_limit(self):
+        with self.sessions() as db:
+            db.add_all([models.NotaFiscal(numero_nf=str(i), produto="AREIA 2 DE BRUCUTU", local="CDMA", quantidade=1000, data_cadastro=datetime(2026, 11, 28), data_emissao=datetime(2026, 11, 28)) for i in range(725)])
+            db.commit()
+        result = self.report()
+        self.assertEqual(result["previa"][1]["notas"], 725)
+        self.assertEqual(Decimal(result["previa"][1]["toneladas"]), Decimal("725"))
+
+    def test_percentage_can_exceed_100_and_excess_does_not_show_negative_remaining(self):
+        self.goals(meta_a1br="0")
+        with self.sessions() as db:
+            day = db.query(model_module.MetaDia).filter_by(data=date(2026, 11, 28)).one()
+            day.meta_a1br = Decimal("1")
+            db.commit()
+        self.note(kg=2000)
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["percentual"]), Decimal("200"))
+        self.assertEqual(Decimal(item["excedente_ton"]), Decimal("1"))
+        self.assertEqual(Decimal(item["faltam_ton"]), Decimal("0"))
+
+    def test_half_goal_shows_50_percent_and_remaining_weight(self):
+        self.goals(meta_a1br="4")
+        self.note(kg=2000)
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["percentual"]), Decimal("50.00"))
+        self.assertEqual(Decimal(item["faltam_ton"]), Decimal("2.000"))
+
+    def test_goal_is_always_tonnes_without_automatic_scale_inference(self):
+        self.goals(meta_a1br="1000")
+        self.note(kg=1000)
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["percentual"]), Decimal("0.10"))
+        self.assertEqual(Decimal(item["faltam_ton"]), Decimal("999.000"))
+
+    def test_decimal_rounding_is_done_after_aggregation(self):
+        self.note(kg=1000.25)
+        self.note(kg=1000.25)
+        self.assertEqual(Decimal(self.report()["previa"][0]["toneladas"]), Decimal("2.001"))
+
+    def test_report_permission_is_independent_of_metas_for_all_profiles(self):
+        self.assertEqual(self.client.get(self.path, params=self.day).status_code, 401)
+        for role in ["admin", "user", "viewer"]:
+            with self.subTest(role=role):
+                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role}).status_code, 200)
+                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-Metas": "false"}).status_code, 200)
+                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-WhatsApp": "false"}).status_code, 403)
+
+    def test_click_cutoff_is_inclusive_and_emission_is_ignored(self):
+        for stamp in ["2026-11-27T23:59:59", "2026-11-28T00:00:00", "2026-11-28T12:00:00", "2026-11-28T12:00:00.000001", "2026-11-29T00:00:00"]:
+            self.note(bip=stamp, emission="2026-10-01T00:00:00")
+        result = self.report()
+        self.assertEqual(result["previa"][0]["notas"], 2)
+        self.assertEqual(result["referencia"], "bip")
+        self.assertEqual(result["gerado_em"], self.day["referencia_em"])
+
+    def test_timezone_changes_day_at_sao_paulo_midnight(self):
+        self.note(bip="2026-11-27T23:59:00")
+        self.note(bip="2026-11-28T00:00:00")
+        result = self.report({"referencia_em": "2026-11-28T02:59:30Z"})
+        self.assertEqual(result["meses"][0]["realizado_inicio"], "2026-11-27")
+        self.assertEqual(result["previa"][0]["notas"], 1)
+
+    def test_manual_dates_and_naive_timestamps_are_rejected(self):
+        for params in [{"bip_inicio":"2026-11-28"}, {"emissao_inicio":"2026-11-28"},
+                       {"referencia_em":"2026-11-28T12:00:00"}, {"referencia_em":"invalido"}]:
+            self.assertEqual(self.client.get(self.path, params=params, headers=self.headers).status_code,422)
+
+    def test_default_reference_uses_current_sao_paulo_day(self):
+        result = self.client.get(self.path,headers=self.headers)
+        self.assertEqual(result.status_code,200)
+        stamp=datetime.fromisoformat(result.json()["gerado_em"])
+        self.assertIsNotNone(stamp.tzinfo)
+        self.assertEqual(result.json()["meses"][0]["realizado_inicio"], stamp.date().isoformat())
+
+    def test_daily_goal_and_realized_match_100_percent_without_other_days(self):
+        self.goals(meta_a1br="1.250",meta_a2br="2.750")
+        self.note(kg=1250)
+        self.note(product="AREIA 2 DE BRUCUTU",local="PRU",kg=2750)
+        self.note(kg=9000,bip="2026-11-27T12:00:00")
+        for item in self.report()["meses"][0]["unidades"]:
+            self.assertEqual(Decimal(item["percentual"]),100)
+            self.assertEqual(Decimal(item["faltam_ton"]),0)
+            self.assertEqual(item["meta"]["dias_informados"],1)
+
+    def test_report_has_two_selects_and_no_writes(self):
+        statements=[]
+        def capture(_c,_cur,statement,_p,_ctx,_many): statements.append(statement.strip())
+        event.listen(self.engine,"before_cursor_execute",capture)
+        try: self.report()
+        finally: event.remove(self.engine,"before_cursor_execute",capture)
+        self.assertEqual(len(statements),2)
+        self.assertTrue(all(s.upper().startswith("SELECT") for s in statements))
+
+if __name__ == "__main__":
+    unittest.main()

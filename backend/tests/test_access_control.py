@@ -2,7 +2,7 @@ import unittest
 from types import SimpleNamespace
 from pathlib import Path
 
-from app.access_control import effective_modules, has_access, is_protected_user, permission_payload, request_scope
+from app.access_control import effective_modules, has_access, is_protected_user, permission_payload, request_scope, parse_modules, serialize_modules
 from app.schemas import FaturistaCreate, FaturistaUpdate
 
 
@@ -11,6 +11,33 @@ def user(role, modules=None, username="teste"):
 
 
 class AccessControlTests(unittest.TestCase):
+    def test_whatsapp_is_initially_enabled_for_legacy_and_default_accounts(self):
+        for role in ["admin", "user", "viewer"]:
+            for raw in [None, "", "[]", '["notes"]', '["metas"]']:
+                with self.subTest(role=role, raw=raw):
+                    self.assertTrue(has_access(user(role, raw), "whatsapp_report"))
+
+    def test_whatsapp_can_be_disabled_and_reenabled_independently_for_every_profile(self):
+        for role in ["admin", "user", "viewer"]:
+            denied = serialize_modules(["metas"])
+            current = user(role, denied)
+            self.assertFalse(has_access(current, "whatsapp_report"))
+            self.assertTrue(has_access(current, "metas"))
+            self.assertNotIn("!whatsapp_report", permission_payload(current)["modules"])
+            self.assertEqual(parse_modules(serialize_modules(parse_modules(denied, role)), role), {"metas"})
+            allowed = user(role, serialize_modules(["whatsapp_report"]))
+            self.assertTrue(has_access(allowed, "whatsapp_report"))
+            if role != "admin":
+                self.assertFalse(has_access(allowed, "metas"))
+
+    def test_whatsapp_scope_and_user_api_contract_are_independent_of_metas(self):
+        self.assertEqual(request_scope("/metas/recebimento/acompanhamento/", "GET"), ("whatsapp_report", "view"))
+        self.assertEqual(request_scope("/metas/recebimento/2026/6/", "GET"), ("metas", "view"))
+        payload = FaturistaUpdate(nome="teste", ativo=True, modulos=["whatsapp_report"])
+        self.assertEqual(payload.modulos, ["whatsapp_report"])
+        self.assertEqual(parse_modules("invalid-json", "viewer"), set())
+        self.assertEqual(parse_modules('{"whatsapp_report":true}', "viewer"), set())
+
     def test_user_contract_accepts_profile_and_module_selection(self):
         created = FaturistaCreate(nome="teste", senha="senha123", role="user", modulos=["notes", "reports"])
         updated = FaturistaUpdate(nome="teste", ativo=True, role="viewer", modulos=["reports"])
@@ -21,8 +48,8 @@ class AccessControlTests(unittest.TestCase):
         self.assertIsNone(legacy_update.modulos)
 
     def test_existing_profiles_keep_their_defaults(self):
-        self.assertEqual(effective_modules(user("user")), {"notes", "reports", "tphb", "tphe"})
-        self.assertEqual(effective_modules(user("viewer")), {"notes", "reports", "tme", "tmac", "tphb", "tphe"})
+        self.assertEqual(effective_modules(user("user")), {"notes", "reports", "tphb", "tphe", "whatsapp_report"})
+        self.assertEqual(effective_modules(user("viewer")), {"notes", "reports", "tme", "tmac", "tphb", "tphe", "whatsapp_report"})
         self.assertIn("users", effective_modules(user("admin")))
 
     def test_standard_can_operate_only_enabled_modules(self):
