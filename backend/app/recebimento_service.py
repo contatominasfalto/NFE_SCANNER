@@ -14,7 +14,10 @@ from .recebimento_schemas import RecebimentoFiltros
 from .time_utils import SAO_PAULO_TZ, local_now
 
 
-GROUPS = ("a1br", "a2br", "a2br_pru")
+# Regra do relatorio: A1BR = AREIA 1 DE BRUCUTU; A2BR = AREIA 2 DE BRUCUTU.
+# O local de recebimento nao altera o produto nem cria um terceiro grupo.
+PRODUCT_NAMES = {"a1br": "AREIA 1 DE BRUCUTU", "a2br": "AREIA 2 DE BRUCUTU"}
+GROUPS = tuple(PRODUCT_NAMES)
 ZERO = Decimal("0")
 
 
@@ -28,15 +31,12 @@ def normalize(value):
     return re.sub(r"[^A-Z0-9]", "", value.upper())
 
 
-def classify_product(product, location):
-    # Nomes explicitamente reconhecidos; outros materiais nao entram por aproximacao.
-    name, place = normalize(product), normalize(location)
-    a1 = name in {"AREIA1DEBRUCUTU", "AREIA1BRUCUTU", "A1BR"}
-    a2 = name in {"AREIA2DEBRUCUTU", "AREIA2BRUCUTU", "A2BR"}
-    if a1 and place == "CDMA":
-        return "a1br"
-    if a2 and place in {"CDMA", "PRU"}:
-        return "a2br_pru" if place == "PRU" else "a2br"
+def classify_product(product):
+    # Apenas nomes/abreviacoes reconhecidos, sem aproximacao com outros materiais.
+    name = normalize(product)
+    for group, canonical in PRODUCT_NAMES.items():
+        if name in {normalize(canonical), normalize(canonical.replace(" DE ", " ")), group.upper()}:
+            return group
     return None
 
 
@@ -83,7 +83,7 @@ def grouped_totals(rows):
     result = {key: {"grupo": key, "notas": 0, "toneladas": ZERO, "notas_sem_peso_valido": 0} for key in GROUPS}
     unknown = 0
     for row in rows:
-        group = classify_product(row.produto, row.local)
+        group = classify_product(row.produto)
         if not group:
             # Registros de erro antigos podem nao ter o flag preenchido.
             if normalize(row.produto) != "ERRO":
@@ -150,16 +150,12 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
     for start in month_starts(filters.inicio, filters.fim):
         end = next_month(start) - timedelta(days=1)
         totals, unclassified = grouped_totals(rows_by_month.get((start.year, start.month), []))
-        combined_a2 = {
-            "notas": totals["a2br"]["notas"] + totals["a2br_pru"]["notas"],
-            "toneladas": totals["a2br"]["toneladas"] + totals["a2br_pru"]["toneladas"],
-        }
         months.append({
             "ano": start.year, "mes": start.month,
             "realizado_inicio": start, "realizado_fim": min(end, filters.fim),
             "unidades": [
                 compare_month("A1BR", totals["a1br"], period_meta(days, start, end, "A1BR")),
-                compare_month("A2BR", combined_a2, period_meta(days, start, end, "A2BR")),
+                compare_month("A2BR", totals["a2br"], period_meta(days, start, end, "A2BR")),
             ],
             "notas_nao_classificadas": unclassified,
             "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in totals.values()),

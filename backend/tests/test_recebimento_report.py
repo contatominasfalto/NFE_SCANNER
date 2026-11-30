@@ -57,24 +57,53 @@ class RecebimentoReportTests(unittest.TestCase):
             with self.subTest(params=params):
                 self.assertEqual(self.client.get(self.path, params=params, headers=self.headers).status_code, 422)
 
-    def test_preview_has_three_groups_in_order_and_kg_are_converted_once(self):
+    def test_preview_has_two_groups_in_order_and_kg_are_converted_once(self):
         self.note(kg=1500)
         self.note(product="AREIA 2 DE BRUCUTU", kg=2500)
         self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=3500)
         report = self.report()
-        self.assertEqual([item["grupo"] for item in report["previa"]], ["a1br", "a2br", "a2br_pru"])
-        self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("2.500"), Decimal("3.500")])
-        self.assertTrue(all(item["notas"] == 1 for item in report["previa"]))
+        self.assertEqual([item["grupo"] for item in report["previa"]], ["a1br", "a2br"])
+        self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("6.000")])
+        self.assertEqual([item["notas"] for item in report["previa"]], [1, 2])
 
-    def test_product_normalization_does_not_match_other_materials_or_wrong_location(self):
+    def test_product_normalization_ignores_location_without_matching_other_materials(self):
         self.note(product=" areia  1 - de brucutu ", local=" cdma ")
         self.note(product="AREIA 10 DE BRUCUTU")
         self.note(product="AREIA 1 DE BRUCUTU", local="PRU")
         self.note(product="BRITA")
         self.note(product="AREIA 1 DE BRUCUTU; OUTRO PRODUTO")
         report = self.report()
-        self.assertEqual(report["previa"][0]["notas"], 1)
-        self.assertEqual(report["notas_nao_classificadas"], 4)
+        self.assertEqual(report["previa"][0]["notas"], 2)
+        self.assertEqual(report["notas_nao_classificadas"], 3)
+
+    def test_june_reconciles_all_locations_and_month_matches_preview(self):
+        distributions = [("AREIA 1 DE BRUCUTU", "CDMA", 1072, 37162820),
+                         ("AREIA 1 DE BRUCUTU", "PRU", 103, 3476340),
+                         ("AREIA 2 DE BRUCUTU", "CDMA", 3299, 120380470),
+                         ("AREIA 2 DE BRUCUTU", "PRU", 275, 9744860)]
+        with self.sessions() as db:
+            for product, location, count, kg in distributions:
+                db.add_all([models.NotaFiscal(numero_nf=str(i), produto=product,
+                    local=location, quantidade=kg if i == 0 else 0,
+                    data_cadastro=datetime(2026, 7, 1), data_emissao=datetime(2026, 6, 30))
+                    for i in range(count)])
+            db.commit()
+        result = self.report({"emissao_inicio": "2026-06-01", "emissao_fim": "2026-06-30"})
+        self.assertEqual([row["notas"] for row in result["previa"]], [1175, 3574])
+        self.assertEqual([Decimal(row["toneladas"]) for row in result["previa"]],
+                         [Decimal("40639.160"), Decimal("130125.330")])
+        self.assertEqual(result["notas_nao_classificadas"], 0)
+        for preview, monthly in zip(result["previa"], result["meses"][0]["unidades"]):
+            self.assertEqual(preview["notas"], monthly["notas"])
+            self.assertEqual(preview["toneladas"], monthly["realizado_ton"])
+
+    def test_product_is_classified_even_with_empty_or_other_location(self):
+        self.note(local=None)
+        self.note(local="OUTRO")
+        self.note(product="AREIA 2 DE BRUCUTU", local="")
+        result = self.report()
+        self.assertEqual([row["notas"] for row in result["previa"]], [2, 1])
+        self.assertEqual(result["notas_nao_classificadas"], 0)
 
     def test_error_notes_are_excluded_and_invalid_weight_keeps_only_note_count(self):
         self.note(error=True)

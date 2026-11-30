@@ -97,10 +97,10 @@ operacionais confirmadas pelo proprietário durante o desenvolvimento.
   invertidos não geram dados. Datas são inclusivas do começo ao fim do dia.
 - Bip e Emissão, quando ambos preenchidos, funcionam como interseção. A referência
   das metas e dos meses é Bip; na ausência desse par, Emissão.
-- A prévia separa A1BR (Areia 1 de Brucutu/CDMA), A2BR (Areia 2 de Brucutu/CDMA)
-  e A2BR PRU (Areia 2 de Brucutu/PRU), nessa ordem, com marcadores verde,
-  amarelo e azul. Quantidade de notas e toneladas são calculadas no banco,
-  sem o limite de paginação da tabela do painel.
+- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**.
+  A prévia e o mensal agrupam pelo produto em todos os locais, inclusive PRU,
+  CDMA e local vazio. Não existe grupo separado A2BR PRU. Marcadores verde e
+  amarelo. As consultas agregam todas as notas, sem limite de paginação.
 - Meta efetiva de cada dia/unidade: `ajuste_a1br`/`ajuste_a2br` quando preenchido;
   se nulo, `meta_a1br`/`meta_a2br`. Ajuste igual a zero substitui a meta original.
   É substituição, não soma. Se ambos estiverem vazios, a meta é não informada.
@@ -108,15 +108,15 @@ operacionais confirmadas pelo proprietário durante o desenvolvimento.
   para **Meta do período** e soma as metas efetivas dos dias selecionados.
 - O acompanhamento mensal compara a meta efetiva do mês completo ao realizado
   acumulado desde o primeiro dia do mês até a data final selecionada. Um filtro
-  secundário de datas também restringe as notas. O mensal A2BR soma CDMA e PRU.
+  secundário de datas também restringe as notas. Ambos os produtos somam todos os locais.
 - Períodos atravessando meses apresentam um acompanhamento separado para cada
   mês, sem somar metas ou percentuais incompatíveis.
 - Faltante é limitado a zero; acima da meta é exibido o excedente e o percentual
   real, inclusive acima de 100%. Meta zero/ausente não produz divisão por zero.
   Metas negativas são exibidas para revisão, sem comparação percentual enganosa.
 - Notas com erro são excluídas. Notas classificadas sem peso válido contam como
-  notas, sem somar peso; o relatório avisa. Outros produtos/locais não são
-  classificados por aproximação e são sinalizados como fora dos três grupos.
+  notas, sem somar peso; o relatório avisa. Outros produtos não são
+  classificados por aproximação e são sinalizados como fora dos dois produtos.
 - Peso das notas é convertido de kg para toneladas uma única vez. Metas já
   armazenadas em toneladas não sofrem conversão. As somas usam precisão decimal.
 - O horário exibido acompanha o computador do usuário na atualização. A consulta
@@ -132,3 +132,10 @@ operacionais confirmadas pelo proprietário durante o desenvolvimento.
 O rollback desta melhoria pode voltar o código ao commit anterior. Não há
 migração ou transformação de dados a desfazer. A promoção permanece condicionada
 à validação do proprietário em homologação; o APK não é alterado.
+
+### Conferência de junho/2026 (emissão, homologação)
+
+A regra anterior excluía 103 notas de AREIA 1 DE BRUCUTU em PRU e separava
+275 notas de AREIA 2 em PRU. A classificação por produto reconcilia os quatro
+agrupamentos existentes: A1BR 1.175 notas / 40.639,160 TON; A2BR 3.574 notas /
+130.125,330 TON. Total 4.749 notas / 170.764,490 TON, igual ao painel.

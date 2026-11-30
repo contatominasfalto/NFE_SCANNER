@@ -4,7 +4,7 @@
         ["recebimentoBipStart", "bip_inicio"], ["recebimentoBipEnd", "bip_fim"],
         ["recebimentoIssueStart", "emissao_inicio"], ["recebimentoIssueEnd", "emissao_fim"],
     ];
-    const groupNames = { a1br: "A1BR", a2br: "A2BR", a2br_pru: "A2BR PRU" };
+    const groupNames = { a1br: "A1BR", a2br: "A2BR" };
     const number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const integer = new Intl.NumberFormat("pt-BR");
     const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,7 +89,7 @@
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");
-        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos três grupos de produto/local deste relatório.`);
+        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos dois grupos de produto deste relatório.`);
         if (result.notas_sem_peso_valido) warnings.push(`${integer.format(result.notas_sem_peso_valido)} nota(s) classificadas têm peso ausente ou inválido: entram na contagem, sem somar toneladas.`);
         const monthlyUnknown = result.meses.reduce((sum, month) => sum + month.notas_nao_classificadas, 0);
         const monthlyWeight = result.meses.reduce((sum, month) => sum + month.notas_sem_peso_valido, 0);
