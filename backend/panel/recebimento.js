@@ -172,16 +172,6 @@
         } finally { setBusy(false); }
     }
 
-    async function openReport() {
-        if (!allowed()) { toast("Acesso não autorizado ao módulo Metas.", true); return; }
-        if (busy) return;
-        if (!dialog.open) dialog.showModal();
-        setModalMaximized("recebimentoReportSection", true);
-        setBusy(true);
-        try { await loadReport(new Date()); } catch { /* Mensagem exibida no modal. */ }
-        finally { setBusy(false); }
-    }
-
     function closeReport() {
         cancelRequest();
         ready = false;
@@ -191,7 +181,6 @@
 
     $("recebimentoWhatsApp").addEventListener("click", () => copyReport(true));
     $("recebimentoCopy").addEventListener("click", () => copyReport());
-    $("openRecebimentoAcompanhamento").addEventListener("click", openReport);
     $("recebimentoReportClose").addEventListener("click", closeReport);
     $("recebimentoReportFooterClose").addEventListener("click", closeReport);
     dialog.addEventListener("cancel", event => { event.preventDefault(); closeReport(); });

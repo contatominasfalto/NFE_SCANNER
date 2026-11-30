@@ -97,9 +97,9 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
 - **Copiar imagem** no modal repete a cópia sem mudar a referência ou consultar
   os dados novamente. Se o navegador bloquear, permitir a área de transferência
   e clicar nesse botão. Usar navegador com Clipboard API e HTTPS (Edge/Chrome).
-- O acesso em **Meta > Relatório Acompanhamento Recebimento** abre a mesma
-  consulta diária, sem copiar automaticamente. Ambos exigem permissão `metas`;
-  Admin, Standard e Viewer com o módulo podem consultar e copiar, sem escrita.
+- Acesso ao acompanhamento somente pelo botão **Relatório WhatsApp** do painel.
+  O submenu Meta possui apenas Expedição e Recebimento. O botão exige permissão
+  `metas`; Admin, Standard e Viewer com o módulo podem consultar/copiar, sem escrita.
 - Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
   Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
   inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
