@@ -398,7 +398,7 @@
   <dialog id="metasDialog" aria-labelledby="metasTitle">
     <section class="modal xlarge metas-modal" id="metasModalSection">
       <header>
-        <div><p class="eyebrow">PLANEJAMENTO MENSAL · TONELADAS</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
+        <div><p class="eyebrow">PLANEJAMENTO MENSAL · ENTRADA EM KG</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
         <div class="modal-actions"><button class="icon-button" type="button" data-maximize="metasModalSection" aria-label="Maximizar metas" title="Maximizar metas">□</button><button class="icon-button" id="metasClose" type="button" aria-label="Fechar metas">×</button></div>
       </header>
       <div class="metas-toolbar">
@@ -409,11 +409,11 @@
           <button class="primary" type="submit" id="metasNew">＋ Criar mês</button>
         </form>
       </div>
-      <p class="metas-help" id="metasHelp">Valores em toneladas, com até três casas decimais. Campos vazios representam dias sem meta informada.</p>
+      <p class="metas-help" id="metasHelp">Quantidades em kg, como no painel. Ex.: 37130 kg = 37,130 TON. Campos vazios representam dias sem meta informada.</p>
       <div id="metasMessage" class="metas-message" role="status" aria-live="polite"></div>
       <div id="metasEmpty" class="metas-empty">Nenhum mês selecionado. Consulte os meses cadastrados ou crie um planejamento.</div>
       <div class="metas-table-wrap" id="metasTableWrap" hidden>
-        <table class="metas-table"><caption id="metasCaption">Planejamento mensal em toneladas</caption><thead id="metasTableHead"></thead><tbody id="metasTableBody"></tbody><tfoot id="metasTableFoot"></tfoot></table>
+        <table class="metas-table"><caption id="metasCaption">Planejamento mensal em kg</caption><thead id="metasTableHead"></thead><tbody id="metasTableBody"></tbody><tfoot id="metasTableFoot"></tfoot></table>
       </div>
       <footer class="metas-footer"><span id="metasDirty" role="status" aria-live="polite"></span><button class="secondary" id="metasCancel" type="button" hidden>Cancelar edição</button><button class="secondary" id="metasEdit" type="button" hidden>Editar mês</button><button class="danger" id="metasDelete" type="button" hidden>Excluir mês</button><button class="primary" id="metasSave" type="button" hidden>Salvar metas</button><button class="secondary" id="metasFooterClose" type="button">Fechar</button></footer>
     </section>
@@ -487,7 +487,7 @@
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/painel-assets/app.js?v=20261130-04"></script>
-  <script src="/painel-assets/metas.js?v=20261109-01"></script>
+  <script src="/painel-assets/metas.js?v=20261130-05"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
   <script src="/painel-assets/recebimento.js?v=20261130-04"></script>
 </body>

@@ -12,8 +12,12 @@ A publicação em produção depende de nova aprovação após a homologação.
   todos os dias do período. Fevereiro considera os anos bissextos.
 - Expedição tem as metas **A1BR** e **A2BR**.
 - Recebimento tem metas **A1BR/A2BR** e ajustes **A1BR/A2BR**.
-- Os valores são em **toneladas**, com até três casas decimais. A entrada aceita
-  `1234,567`, `1.234,567` ou `1234.567`; a tela mostra `1.234,567`.
+- Todos os campos de metas e ajustes recebem **kg inteiros**, no formato da
+  coluna Quantidade do painel, sem separador de milhar. Ex.: `37130` salva
+  `37.130` TON e reabre como `37130` kg. Totais da tabela também são em kg.
+  Banco, API, relatorio e Power BI continuam em TON. Nenhum dado antigo é
+  convertido no banco. Quantidades fracionárias em kg são rejeitadas sem
+  arredondamento, respeitando a precisão atual de 0,001 TON (= 1 kg).
 - Campos vazios permanecem vazios no banco; zero é um valor informado.
 - Metas não podem ser negativas. Ajustes podem ser positivos ou negativos,
   permitindo correções. Ajustes e metas têm totais gerais separados, como no
@@ -107,7 +111,8 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
 - A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, em todos os locais.
   Sem grupo separado A2BR PRU; sem aproximação com materiais diferentes.
 - Valores em **toneladas**. Peso das notas convertido de kg uma única vez.
-  Metas já são TON: não há inferência ou conversão automática de escala.
+  Na API/banco, metas já são TON: o relatório não as converte novamente.
+  A tabela recebe kg e converte para TON somente ao salvar.
 - Ajuste preenchido substitui a meta original; nulo usa a original; zero é
   respeitado. Meta ausente/zero não gera divisão por zero. Meta negativa é
   sinalizada, sem percentual enganoso.
