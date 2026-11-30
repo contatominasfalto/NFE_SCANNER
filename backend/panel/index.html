@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261109-01">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261130-01">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -60,6 +60,7 @@
         <div class="nav-submenu" id="metasSubmenu" hidden>
           <button class="nav-item nav-subitem" id="openMetasExpedicao" type="button"><span>•</span> Expedição</button>
           <button class="nav-item nav-subitem" id="openMetasRecebimento" type="button"><span>•</span> Recebimento</button>
+          <button class="nav-item nav-subitem" id="openRecebimentoAcompanhamento" type="button"><span>•</span> Relatório Acompanhamento Recebimento</button>
         </div>
       </div>
       <a class="nav-item" id="openSwagger" href="/docs" target="_blank" hidden><span>↗</span> Swagger API</a>
@@ -417,6 +418,42 @@
     </section>
   </dialog>
 
+  <dialog id="recebimentoReportDialog" aria-labelledby="recebimentoReportTitle">
+    <section class="modal xlarge receiving-modal" id="recebimentoReportSection">
+      <header>
+        <div><p class="eyebrow">META · OPERAÇÃO DE RECEBIMENTO</p><h2 id="recebimentoReportTitle">Relatório Acompanhamento Recebimento</h2><small>Prévia, metas do período e evolução mensal em toneladas.</small></div>
+        <div class="modal-actions"><button class="icon-button" type="button" data-maximize="recebimentoReportSection" title="Maximizar relatório" aria-label="Maximizar relatório">□</button><button class="icon-button" type="button" id="recebimentoReportClose" title="Fechar relatório" aria-label="Fechar relatório">×</button></div>
+      </header>
+      <div class="toolbar receiving-filters">
+        <label class="date-filter"><span>Bip inicial</span><input id="recebimentoBipStart" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Bip inicial do acompanhamento"></label>
+        <label class="date-filter"><span>Bip final</span><input id="recebimentoBipEnd" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Bip final do acompanhamento"></label>
+        <label class="date-filter"><span>Emissão inicial</span><input id="recebimentoIssueStart" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Emissão inicial do acompanhamento"></label>
+        <label class="date-filter"><span>Emissão final</span><input id="recebimentoIssueEnd" type="date" min="2000-01-01" max="2100-12-31" aria-label="Data Emissão final do acompanhamento"></label>
+        <button class="secondary" id="recebimentoReportRefresh" type="button">Atualizar</button>
+        <button class="secondary" id="recebimentoReportClear" type="button">Limpar filtros</button>
+      </div>
+      <p class="receiving-filter-hint">Preencha um período completo de Bip e/ou Emissão. Se ambos forem preenchidos, as notas devem atender aos dois. As metas seguem o período de Bip; sem Bip, seguem Emissão.</p>
+      <div id="recebimentoReportStatus" class="receiving-status" role="status" aria-live="polite">Preencha as datas inicial e final para consultar os dados.</div>
+      <div id="recebimentoReportEmpty" class="metas-empty">O relatório será preenchido automaticamente após a seleção de um período completo.</div>
+      <div id="recebimentoReportResults" class="receiving-results" hidden>
+        <div class="receiving-grid">
+          <section class="receiving-card"><h3>Prévia do Recebimento</h3><p id="recebimentoPreviewPeriod" class="receiving-period"></p><div id="recebimentoPreviewRows"></div></section>
+          <section class="receiving-card"><h3 id="recebimentoTargetTitle">Meta dia</h3><p id="recebimentoTargetPeriod" class="receiving-period"></p><div id="recebimentoTargetRows"></div></section>
+          <section class="receiving-card receiving-month-card"><h3>Acompanhamento mês</h3><div id="recebimentoMonthlyRows"></div></section>
+        </div>
+        <div id="recebimentoWarnings" class="receiving-warnings" role="status"></div>
+        <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
+          <li>A1BR: Areia 1 de Brucutu em CDMA. A2BR: Areia 2 de Brucutu em CDMA. A2BR PRU: Areia 2 de Brucutu em PRU.</li>
+          <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
+          <li>O mensal acumula o realizado desde o primeiro dia do mês até a data final selecionada, comparado à meta do mês completo. Se houver um segundo período de datas, ele também restringe as notas.</li>
+          <li>No mensal, A2BR reúne CDMA e PRU. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
+          <li>Os filtros incluem os dias inicial e final completos. O horário exibido é o do computador na atualização. O relatório atualiza a cada 30 segundos enquanto estiver aberto.</li>
+        </ul></details>
+      </div>
+      <footer><small id="recebimentoLastUpdate"></small><button class="secondary" type="button" id="recebimentoReportFooterClose">Fechar</button></footer>
+    </section>
+  </dialog>
+
   <dialog id="confirmDialog">
     <section class="modal compact">
       <header><div><p class="eyebrow">CONFIRMAÇÃO</p><h2 id="confirmTitle">Confirmar ação</h2></div></header>
@@ -459,5 +496,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/painel-assets/app.js?v=20261109-01"></script>
   <script src="/painel-assets/metas.js?v=20261109-01"></script>
+  <script src="/painel-assets/recebimento.js?v=20261130-01"></script>
 </body>
 </html>
