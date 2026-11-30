@@ -99,7 +99,8 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
   e clicar nesse botão. Usar navegador com Clipboard API e HTTPS (Edge/Chrome).
 - Acesso ao acompanhamento somente pelo botão **Relatório WhatsApp** do painel.
   O submenu Meta possui apenas Expedição e Recebimento. O botão exige permissão
-  `metas`; Admin, Standard e Viewer com o módulo podem consultar/copiar, sem escrita.
+  `whatsapp_report`, independente de `metas`; Admin, Standard e Viewer com o
+  módulo podem consultar/copiar, sem escrita.
 - Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
   Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
   inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
@@ -132,3 +133,23 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
 
 Não há migração nem modificação de dados/metas/BI. Rollback por código.
 Publicação somente na dev_testes; produção aguarda validação do proprietário.
+
+## Módulo independente Relatório WhatsApp
+
+A opção aparece ao lado de Metas na Gestão de Usuários e começa marcada para
+Admin, Standard e Viewer. Contas existentes também recebem acesso inicial, sem
+alterar os outros módulos ou gravar atualizações em massa no banco. O novo módulo
+pode ser desmarcado inclusive para administradores editáveis; contas protegidas
+e demais poderes de Admin continuam com as proteções existentes.
+
+O codigo `whatsapp_report` controla o botao, o JavaScript e a rota GET
+`/metas/recebimento/acompanhamento/`. Metas continua controlando seu proprio CRUD.
+Sem WhatsApp, a API responde 403 mesmo que Metas esteja habilitado. Sem Metas,
+WhatsApp habilitado permite apenas o relatorio, sem acesso ao planejamento.
+
+Compatibilidade: listas antigas em `users.module_access` recebem WhatsApp por
+padrao. Ao salvar uma selecao sem esse modulo, `serialize_modules` registra o
+marcador interno `!whatsapp_report`; ao reabilitar, remove o marcador. Assim,
+reiniciar o servico nao restaura um acesso desmarcado. O marcador nao integra
+as opcoes publicas nem a resposta de permissoes. Sem nova coluna, migracao,
+SQL direto ou mudanca em `ensure_schema()`. JSON invalido falha sem permissoes.

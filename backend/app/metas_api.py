@@ -28,6 +28,11 @@ def create_metas_router(authenticate):
             raise HTTPException(403, "Usuário sem permissão para esta operação no módulo Metas.")
         return user
 
+    def permitted_report_user(user=Depends(authenticate)):
+        if not has_access(user, "whatsapp_report", "view"):
+            raise HTTPException(403, "Usuário sem permissão para o Relatório WhatsApp.")
+        return user
+
     @router.get("/bi/status/", summary="Verificar views de Metas para Power BI (Admin)")
     def bi_status(user=Depends(authenticate), db: Session = Depends(get_db)):
         if not profile_allows(user, "manage"):
@@ -38,7 +43,7 @@ def create_metas_router(authenticate):
             raise HTTPException(501, str(error)) from error
 
     @router.get("/recebimento/acompanhamento/", response_model=RecebimentoRelatorio, summary="Relatório Acompanhamento Recebimento")
-    def receiving_report(filtros: Annotated[RecebimentoFiltros, Query()], response: Response, user=Depends(permitted_user), db: Session = Depends(get_db)):
+    def receiving_report(filtros: Annotated[RecebimentoFiltros, Query()], response: Response, user=Depends(permitted_report_user), db: Session = Depends(get_db)):
         response.headers["Cache-Control"] = "no-store"
         return build_receiving_report(db, filtros)
 

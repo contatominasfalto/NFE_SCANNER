@@ -53,7 +53,10 @@ def create_fixture():
         if role not in {"admin", "user", "viewer"}:
             raise HTTPException(401, "Autenticação exigida.")
         enabled = request.headers.get("X-Test-Metas", "true") == "true"
-        return SimpleNamespace(username=f"teste_{role}", role=role, module_access='["metas"]' if enabled else '[]')
+        modules = ["metas"] if enabled else []
+        if request.headers.get("X-Test-WhatsApp", "true") == "true":
+            modules.append("whatsapp_report")
+        return SimpleNamespace(username=f"teste_{role}", role=role, module_access=access.serialize_modules(modules))
 
     def isolated_db():
         with sessions() as db:

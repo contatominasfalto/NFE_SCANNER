@@ -6,7 +6,7 @@
     const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let controller = null, requestId = 0, busy = false, ready = false;
     const dialog = $("recebimentoReportDialog");
-    const allowed = () => !!currentUser?.permissions?.modules?.metas;
+    const allowed = () => !!currentUser?.permissions?.modules?.whatsapp_report;
     const displayDate = value => value.split("-").reverse().join("/");
     const tonsValue = value => value == null ? "Não informada" : `${number.format(Number(value))} TON`;
     const marker = group => `<span class="receiving-marker ${group}" aria-hidden="true"></span>`;

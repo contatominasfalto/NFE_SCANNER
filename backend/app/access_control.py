@@ -7,14 +7,17 @@ PROFILE_ADMIN = "admin"
 PROFILE_STANDARD = "user"
 PROFILE_VIEWER = "viewer"
 VALID_PROFILES = {PROFILE_ADMIN, PROFILE_STANDARD, PROFILE_VIEWER}
-MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas")
+MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report")
 DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe"}
 PROFILE_LABELS = {PROFILE_ADMIN: "Admin", PROFILE_STANDARD: "Standard", PROFILE_VIEWER: "Viewer"}
 DEFAULT_MODULES = {
     PROFILE_ADMIN: set(MODULES),
-    PROFILE_STANDARD: {"notes", "reports", "tphb", "tphe"},
-    PROFILE_VIEWER: {"notes", "reports", "tme", "tmac", "tphb", "tphe"},
+    PROFILE_STANDARD: {"notes", "reports", "tphb", "tphe", "whatsapp_report"},
+    PROFILE_VIEWER: {"notes", "reports", "tme", "tmac", "tphb", "tphe", "whatsapp_report"},
 }
+# Marcador interno: distingue listas antigas (acesso inicial liberado) de uma
+# desativacao explicita posterior, sem migracao ou atualizacao em massa de usuarios.
+WHATSAPP_DISABLED = "!whatsapp_report"
 PROTECTED_USERS = {"adm", "bipe", "viewer_user"}
 
 
@@ -29,12 +32,22 @@ def parse_modules(raw: str | list[str] | None, role: str) -> set[str]:
     try:
         values = json.loads(raw) if isinstance(raw, str) else raw
     except (TypeError, ValueError):
-        values = []
-    return {str(value) for value in values if str(value) in MODULES}
+        return set()
+    if not isinstance(values, list):
+        return set()
+    modules = {value for value in values if isinstance(value, str) and value in MODULES}
+    if WHATSAPP_DISABLED in values:
+        modules.discard("whatsapp_report")
+    else:
+        modules.add("whatsapp_report")
+    return modules
 
 
 def serialize_modules(values: list[str] | set[str]) -> str:
-    return json.dumps(sorted({value for value in values if value in MODULES}), ensure_ascii=False)
+    modules = {value for value in values if value in MODULES}
+    if "whatsapp_report" not in modules:
+        modules.add(WHATSAPP_DISABLED)
+    return json.dumps(sorted(modules), ensure_ascii=False)
 
 
 def is_protected_user(username: str | None) -> bool:
@@ -43,9 +56,12 @@ def is_protected_user(username: str | None) -> bool:
 
 def effective_modules(user) -> set[str]:
     role = normalize_profile(getattr(user, "role", None))
+    selected = parse_modules(getattr(user, "module_access", None), role)
     if role == PROFILE_ADMIN:
-        return set(MODULES)
-    return parse_modules(getattr(user, "module_access", None), role)
+        # O novo modulo pode ser personalizado tambem para Admin; os demais
+        # privilegios administrativos e as contas protegidas permanecem intactos.
+        return (set(MODULES) - {"whatsapp_report"}) | (selected & {"whatsapp_report"})
+    return selected
 
 
 def profile_allows(user, action: str) -> bool:
@@ -67,6 +83,8 @@ def has_access(user, module: str, action: str = "view") -> bool:
 
 def request_scope(path: str, method: str) -> tuple[str, str] | None:
     action = "view" if method.upper() == "GET" else "operate"
+    if path.rstrip("/") == "/metas/recebimento/acompanhamento":
+        return "whatsapp_report", action
     if path.startswith("/metas/"):
         return "metas", action
     if path.startswith("/relatorios/tmac-recebimento"):

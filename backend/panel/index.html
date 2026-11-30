@@ -192,6 +192,7 @@
         <fieldset class="billing-modules"><legend>Módulos permitidos</legend>
           <label class="module-option"><input type="checkbox" name="billingModule" value="notes"><span><strong>Notas Fiscais</strong><small>Consulta e operação de notas</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="reports"><span><strong>Relatório Standard</strong><small>Indicadores operacionais</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tme"><span><strong>Relatório TME</strong><small>Intervalo entre emissões</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tmac"><span><strong>Relatório TMAC</strong><small>Tempo até o recebimento</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphb"><span><strong>Relatório TPHB</strong><small>Toneladas por hora bipada</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphe"><span><strong>Relatório TPHE</strong><small>Toneladas por hora emitida</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="users"><span><strong>Usuários</strong><small>Gestão de acessos</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="audit"><span><strong>Rastreabilidade</strong><small>Histórico de alterações</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="swagger"><span><strong>Swagger API</strong><small>Documentação dos endpoints</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="metas"><span><strong>Metas</strong><small>Planejamento de expedição e recebimento</small></span></label>
+          <label class="module-option"><input type="checkbox" name="billingModule" value="whatsapp_report"><span><strong>Relatório WhatsApp</strong><small>Gerar e copiar o acompanhamento diário</small></span></label>
         </fieldset>
       </form>
       <section class="users-list-panel"><div class="users-list-title"><div><h3>Usuários cadastrados</h3><p>Consulte perfil, situação e permissões de acesso.</p></div></div><div class="users-list-heading"><span>Usuário</span><span>Perfil</span><span>Situação</span><span>Módulos permitidos</span><span>Ações</span></div><div class="billing-list" id="billingList"></div></section>
@@ -485,9 +486,9 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261130-04"></script>
+  <script src="/painel-assets/app.js?v=20261130-08"></script>
   <script src="/painel-assets/metas.js?v=20261130-05"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
-  <script src="/painel-assets/recebimento.js?v=20261130-07"></script>
+  <script src="/painel-assets/recebimento.js?v=20261130-08"></script>
 </body>
 </html>

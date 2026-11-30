@@ -166,12 +166,13 @@ class RecebimentoReportTests(unittest.TestCase):
         self.note(kg=1000.25)
         self.assertEqual(Decimal(self.report()["previa"][0]["toneladas"]), Decimal("2.001"))
 
-    def test_metas_users_and_viewers_can_read_without_notes_module(self):
+    def test_report_permission_is_independent_of_metas_for_all_profiles(self):
         self.assertEqual(self.client.get(self.path, params=self.day).status_code, 401)
-        for role in ["user", "viewer"]:
+        for role in ["admin", "user", "viewer"]:
             with self.subTest(role=role):
                 self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role}).status_code, 200)
-                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-Metas": "false"}).status_code, 403)
+                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-Metas": "false"}).status_code, 200)
+                self.assertEqual(self.client.get(self.path, params=self.day, headers={"X-Test-User": role, "X-Test-WhatsApp": "false"}).status_code, 403)
 
     def test_click_cutoff_is_inclusive_and_emission_is_ignored(self):
         for stamp in ["2026-11-27T23:59:59", "2026-11-28T00:00:00", "2026-11-28T12:00:00", "2026-11-28T12:00:00.000001", "2026-11-29T00:00:00"]:
