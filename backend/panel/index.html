@@ -445,7 +445,7 @@
         <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU. A2BR = AREIA 2 DE BRUCUTU. Ambos incluem todos os locais.</li>
           <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
-          <li>O mensal acumula o realizado desde o primeiro dia do mês até a data final selecionada, comparado à meta do mês completo. Se houver um segundo período de datas, ele também restringe as notas.</li>
+          <li>Em cada mês, realizado e meta consideram as mesmas datas selecionadas por Bip ou Emissão. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero. Se houver um segundo período de datas, ele também restringe as notas.</li>
           <li>Na prévia e no mensal, cada produto reúne todos os locais. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
           <li>Os filtros incluem os dias inicial e final completos. O horário exibido é o do computador na atualização. O relatório atualiza a cada 30 segundos enquanto estiver aberto.</li>
         </ul></details>
@@ -496,6 +496,6 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/painel-assets/app.js?v=20261109-01"></script>
   <script src="/painel-assets/metas.js?v=20261109-01"></script>
-  <script src="/painel-assets/recebimento.js?v=20261130-02"></script>
+  <script src="/painel-assets/recebimento.js?v=20261130-03"></script>
 </body>
 </html>

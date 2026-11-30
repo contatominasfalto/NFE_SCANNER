@@ -65,7 +65,7 @@
         if (target.toneladas == null) balance = "Sem meta informada";
         else if (target.dias_meta_negativa) balance = "Meta negativa: revisar planejamento";
         else if (Number(item.excedente_ton) > 0) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
-        else if (Number(item.faltam_ton) === 0) balance = "Meta atingida";
+        else if (Number(item.faltam_ton) === 0) balance = `Meta atingida · Faltam ${tonsValue(item.faltam_ton)}`;
         else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
         const percentage = item.percentual == null ? "Sem percentual" : `${percent.format(Number(item.percentual))}%`;
         const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
@@ -85,7 +85,7 @@
         $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(item => `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div>${targetDetails(item)}</div>`).join("");
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado por ${basis} de ${displayDate(month.realizado_inicio)} a ${displayDate(month.realizado_fim)} · meta do mês completo</p>${month.unidades.map(monthlyUnit).join("")}</section>`;
+            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado por ${basis} de ${displayDate(month.realizado_inicio)} a ${displayDate(month.realizado_fim)} · meta do mesmo período</p>${month.unidades.map(monthlyUnit).join("")}</section>`;
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");

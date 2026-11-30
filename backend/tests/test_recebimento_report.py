@@ -130,8 +130,8 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(result["metas_periodo"][1]["toneladas"]), Decimal("0"))
         self.assertEqual(result["metas_periodo"][0]["dias_com_ajuste"], 1)
         monthly = result["meses"][0]["unidades"]
-        self.assertEqual(Decimal(monthly[0]["meta"]["toneladas"]), Decimal("302.125"))
-        self.assertEqual(Decimal(monthly[1]["meta"]["toneladas"]), Decimal("580"))
+        self.assertEqual(Decimal(monthly[0]["meta"]["toneladas"]), Decimal("12.125"))
+        self.assertEqual(Decimal(monthly[1]["meta"]["toneladas"]), Decimal("0"))
 
     def test_original_is_used_when_adjustment_is_blank(self):
         self.goals(meta_a1br="4.250", meta_a2br="3.125")
@@ -146,7 +146,7 @@ class RecebimentoReportTests(unittest.TestCase):
         item = result["meses"][0]["unidades"][0]
         self.assertIsNone(item["percentual"])
         self.assertIsNone(item["faltam_ton"])
-        self.assertEqual(item["meta"]["dias_sem_meta"], 30)
+        self.assertEqual(item["meta"]["dias_sem_meta"], 1)
         self.goals(meta_a1br="0")
         item = self.report()["meses"][0]["unidades"][0]
         self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("0"))
@@ -155,12 +155,12 @@ class RecebimentoReportTests(unittest.TestCase):
     def test_negative_effective_goal_is_shown_without_misleading_comparison(self):
         self.goals(meta_a1br="10", ajuste_a1br="-1")
         item = self.report()["meses"][0]["unidades"][0]
-        self.assertEqual(item["meta"]["dias_meta_negativa"], 30)
-        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("-30"))
+        self.assertEqual(item["meta"]["dias_meta_negativa"], 1)
+        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("-1"))
         self.assertIsNone(item["percentual"])
         self.assertIsNone(item["excedente_ton"])
 
-    def test_month_accumulates_from_first_day_to_filter_end_and_combines_a2br_pru(self):
+    def test_month_compares_only_selected_days_and_combines_all_locations(self):
         self.goals(meta_a1br="10", meta_a2br="1")
         self.note(kg=100000, bip="2026-11-01T10:00:00")
         self.note(kg=10000)
@@ -171,12 +171,12 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report()
         self.assertEqual(Decimal(result["previa"][0]["toneladas"]), Decimal("10"))
         first, second = result["meses"][0]["unidades"]
-        self.assertEqual(Decimal(first["realizado_ton"]), Decimal("110"))
-        self.assertEqual(Decimal(first["meta"]["toneladas"]), Decimal("300"))
-        self.assertEqual(Decimal(first["percentual"]), Decimal("36.67"))
-        self.assertEqual(Decimal(first["faltam_ton"]), Decimal("190"))
-        self.assertEqual(Decimal(second["realizado_ton"]), Decimal("3.500"))
-        self.assertEqual(second["notas"], 3)
+        self.assertEqual(Decimal(first["realizado_ton"]), Decimal("10"))
+        self.assertEqual(Decimal(first["meta"]["toneladas"]), Decimal("10"))
+        self.assertEqual(Decimal(first["percentual"]), Decimal("100"))
+        self.assertEqual(Decimal(first["faltam_ton"]), Decimal("0"))
+        self.assertEqual(Decimal(second["realizado_ton"]), Decimal("1.500"))
+        self.assertEqual(second["notas"], 2)
         self.assertEqual(result["meses"][0]["realizado_fim"], "2026-11-28")
 
     def test_bip_and_emission_are_intersected_and_month_keeps_secondary_filter(self):
@@ -187,7 +187,7 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report(filters)
         self.assertEqual(result["referencia"], "bip")
         self.assertEqual(result["previa"][0]["notas"], 1)
-        self.assertEqual(result["meses"][0]["unidades"][0]["notas"], 2)
+        self.assertEqual(result["meses"][0]["unidades"][0]["notas"], 1)
 
     def test_emission_alone_defines_goal_period_and_month(self):
         self.goals(meta_a1br="5")
@@ -219,8 +219,8 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report({"bip_inicio": "2026-11-30", "bip_fim": "2026-12-01"})
         self.assertEqual([(month["ano"], month["mes"]) for month in result["meses"]], [(2026, 11), (2026, 12)])
         self.assertEqual(Decimal(result["metas_periodo"][0]["toneladas"]), Decimal("3"))
-        self.assertEqual(Decimal(result["meses"][0]["unidades"][0]["meta"]["toneladas"]), Decimal("30"))
-        self.assertEqual(Decimal(result["meses"][1]["unidades"][0]["meta"]["toneladas"]), Decimal("62"))
+        self.assertEqual(Decimal(result["meses"][0]["unidades"][0]["meta"]["toneladas"]), Decimal("1"))
+        self.assertEqual(Decimal(result["meses"][1]["unidades"][0]["meta"]["toneladas"]), Decimal("2"))
 
     def test_percentage_can_exceed_100_and_excess_does_not_show_negative_remaining(self):
         self.goals(meta_a1br="0")
@@ -233,6 +233,34 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(item["percentual"]), Decimal("200"))
         self.assertEqual(Decimal(item["excedente_ton"]), Decimal("1"))
         self.assertEqual(Decimal(item["faltam_ton"]), Decimal("0"))
+
+    def test_equal_goal_reaches_100_percent_and_zero_remaining_for_bip_and_emission(self):
+        self.goals(meta_a1br="1.250", meta_a2br="2.750")
+        self.note(kg=1250)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=2750)
+        # Different date on the other reference must not leak into the selected period.
+        self.note(kg=9000, bip="2026-11-27T12:00:00", emission="2026-11-27T12:00:00")
+        for reference in ["bip", "emissao"]:
+            with self.subTest(reference=reference):
+                result = self.report({reference + "_inicio": "2026-11-28", reference + "_fim": "2026-11-28"})
+                for item in result["meses"][0]["unidades"]:
+                    self.assertEqual(Decimal(item["percentual"]), Decimal("100.00"))
+                    self.assertEqual(Decimal(item["faltam_ton"]), Decimal("0.000"))
+                    self.assertEqual(item["realizado_ton"], item["meta"]["toneladas"])
+
+    def test_half_goal_shows_50_percent_and_remaining_weight(self):
+        self.goals(meta_a1br="4")
+        self.note(kg=2000)
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["percentual"]), Decimal("50.00"))
+        self.assertEqual(Decimal(item["faltam_ton"]), Decimal("2.000"))
+
+    def test_goal_is_always_tonnes_without_automatic_scale_inference(self):
+        self.goals(meta_a1br="1000")
+        self.note(kg=1000)
+        item = self.report()["meses"][0]["unidades"][0]
+        self.assertEqual(Decimal(item["percentual"]), Decimal("0.10"))
+        self.assertEqual(Decimal(item["faltam_ton"]), Decimal("999.000"))
 
     def test_decimal_rounding_is_done_after_aggregation(self):
         self.note(kg=1000.25)

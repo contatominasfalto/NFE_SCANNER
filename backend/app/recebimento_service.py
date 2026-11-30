@@ -2,7 +2,6 @@
 
 import re
 import unicodedata
-from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
@@ -73,8 +72,6 @@ def aggregate_notes(db, filters, *, monthly=False):
     for prefix, column in (("bip", NotaFiscal.data_cadastro), ("emissao", NotaFiscal.data_emissao)):
         start, end = getattr(filters, prefix + "_inicio"), getattr(filters, prefix + "_fim")
         if start:
-            if monthly and prefix == filters.referencia:
-                start = start.replace(day=1)
             query = query.filter(*date_conditions(column, start, end))
     return query.group_by(*columns).all()
 
@@ -125,6 +122,8 @@ def period_meta(days, start, end, unit):
 
 
 def compare_month(unit, actual, target):
+    # Meta ja esta em TON; realizado foi convertido de kg uma unica vez.
+    # Nao inferir unidade pelo tamanho do numero nem ajustar a escala da meta.
     goal = target["toneladas"]
     valid_goal = goal is not None and not target["dias_meta_negativa"]
     return {
@@ -141,21 +140,20 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
     rows_by_month = {}
     for row in aggregate_notes(db, filters, monthly=True):
         rows_by_month.setdefault((int(row.ano), int(row.mes)), []).append(row)
-    first_day = filters.inicio.replace(day=1)
-    last_day = filters.fim.replace(day=monthrange(filters.fim.year, filters.fim.month)[1])
     days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
-        MetaMes.tipo == "recebimento", MetaDia.data >= first_day, MetaDia.data <= last_day,
+        MetaMes.tipo == "recebimento", MetaDia.data >= filters.inicio, MetaDia.data <= filters.fim,
     ).all()}
     months = []
     for start in month_starts(filters.inicio, filters.fim):
         end = next_month(start) - timedelta(days=1)
+        period_start, period_end = max(start, filters.inicio), min(end, filters.fim)
         totals, unclassified = grouped_totals(rows_by_month.get((start.year, start.month), []))
         months.append({
             "ano": start.year, "mes": start.month,
-            "realizado_inicio": start, "realizado_fim": min(end, filters.fim),
+            "realizado_inicio": period_start, "realizado_fim": period_end,
             "unidades": [
-                compare_month("A1BR", totals["a1br"], period_meta(days, start, end, "A1BR")),
-                compare_month("A2BR", totals["a2br"], period_meta(days, start, end, "A2BR")),
+                compare_month("A1BR", totals["a1br"], period_meta(days, period_start, period_end, "A1BR")),
+                compare_month("A2BR", totals["a2br"], period_meta(days, period_start, period_end, "A2BR")),
             ],
             "notas_nao_classificadas": unclassified,
             "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in totals.values()),

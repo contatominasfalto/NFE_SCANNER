@@ -106,13 +106,17 @@ operacionais confirmadas pelo proprietário durante o desenvolvimento.
   É substituição, não soma. Se ambos estiverem vazios, a meta é não informada.
 - A meta diária corresponde ao dia selecionado. Para vários dias, o quadro muda
   para **Meta do período** e soma as metas efetivas dos dias selecionados.
-- O acompanhamento mensal compara a meta efetiva do mês completo ao realizado
-  acumulado desde o primeiro dia do mês até a data final selecionada. Um filtro
+- O acompanhamento mensal compara a meta efetiva ao realizado nas mesmas datas
+  selecionadas, dividindo o intervalo por mês quando necessário. Um filtro
   secundário de datas também restringe as notas. Ambos os produtos somam todos os locais.
 - Períodos atravessando meses apresentam um acompanhamento separado para cada
   mês, sem somar metas ou percentuais incompatíveis.
 - Faltante é limitado a zero; acima da meta é exibido o excedente e o percentual
   real, inclusive acima de 100%. Meta zero/ausente não produz divisão por zero.
+  Percentual = realizado em TON ÷ meta em TON × 100; faltante = máximo(meta −
+  realizado, 0). Meta igual ao realizado resulta em 100% e faltante 0 TON,
+  tanto por Bip quanto por Emissão. Metas cadastradas em TON não devem receber
+  o peso em kg da tabela de notas sem conversão (1 TON = 1.000 kg).
   Metas negativas são exibidas para revisão, sem comparação percentual enganosa.
 - Notas com erro são excluídas. Notas classificadas sem peso válido contam como
   notas, sem somar peso; o relatório avisa. Outros produtos não são
@@ -139,3 +143,10 @@ A regra anterior excluía 103 notas de AREIA 1 DE BRUCUTU em PRU e separava
 275 notas de AREIA 2 em PRU. A classificação por produto reconcilia os quatro
 agrupamentos existentes: A1BR 1.175 notas / 40.639,160 TON; A2BR 3.574 notas /
 130.125,330 TON. Total 4.749 notas / 170.764,490 TON, igual ao painel.
+
+As metas de junho usadas no teste haviam recebido os números em kg como TON.
+Após a confirmação de que a referência é sempre toneladas, o cadastro desse
+mês foi corrigido pela API auditada da homologação, preservando uma cópia anterior.
+Totais: A1BR 40.639,160 TON e A2BR 130.125,330 TON. Para Emissão de 01/06 a
+30/06, ambos atingem 100,00% e faltante 0,000 TON. Não há conversão automática
+ou alteração de escala nas metas de outros meses; cadastro, API e BI seguem em TON.
