@@ -45,14 +45,14 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(response.headers.get("Cache-Control"), "no-store")
         return response.json()
 
-    def test_preview_has_two_groups_in_order_and_kg_are_converted_once(self):
+    def test_preview_has_three_groups_in_order_and_kg_are_converted_once(self):
         self.note(kg=1500)
         self.note(product="AREIA 2 DE BRUCUTU", kg=2500)
         self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=3500)
         report = self.report()
-        self.assertEqual([item["grupo"] for item in report["previa"]], ["a1br", "a2br"])
-        self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("6.000")])
-        self.assertEqual([item["notas"] for item in report["previa"]], [1, 2])
+        self.assertEqual([item["grupo"] for item in report["previa"]], ["a1br", "a2br", "a2br_pru"])
+        self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("2.500"), Decimal("3.500")])
+        self.assertEqual([item["notas"] for item in report["previa"]], [1, 1, 1])
 
     def test_product_normalization_ignores_location_without_matching_other_materials(self):
         self.note(product=" areia  1 - de brucutu ", local=" cdma ")
@@ -64,13 +64,41 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(report["previa"][0]["notas"], 2)
         self.assertEqual(report["notas_nao_classificadas"], 3)
 
-    def test_product_is_classified_even_with_empty_or_other_location(self):
+    def test_a2br_separates_sectors_without_duplicating_notes_or_the_goal(self):
+        self.goals(meta_a2br="10")
+        self.note(product="AREIA 2 DE BRUCUTU", local=" cdma ", kg=2500)
+        self.note(product="AREIA 2 DE BRUCUTU", local="pru", kg=3500)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=1000)
+        for location in [None, "OUTRO"]:
+            self.note(product="AREIA 2 DE BRUCUTU", local=location, kg=999000)
+        result = self.report()
+        self.assertEqual([row["notas"] for row in result["previa"]], [0, 2, 1])
+        self.assertEqual([Decimal(row["toneladas"]) for row in result["previa"]],
+                         [Decimal("0"), Decimal("3.500"), Decimal("3.500")])
+        self.assertEqual(result["notas_nao_classificadas"], 2)
+        monthly = result["meses"][0]["unidades"][1]
+        self.assertEqual(monthly["notas"], 3)
+        self.assertEqual(Decimal(monthly["realizado_ton"]), Decimal("7"))
+        self.assertEqual(Decimal(monthly["meta"]["toneladas"]), Decimal("10"))
+        self.assertEqual(Decimal(monthly["percentual"]), Decimal("70"))
+        self.assertEqual(Decimal(monthly["faltam_ton"]), Decimal("3"))
+
+    def test_pru_decimal_weights_are_summed_before_comparing_with_goal(self):
+        self.goals(meta_a2br="2.001")
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=1000.5)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000.5)
+        monthly = self.report()["meses"][0]["unidades"][1]
+        self.assertEqual(Decimal(monthly["realizado_ton"]), Decimal("2.001"))
+        self.assertEqual(Decimal(monthly["percentual"]), Decimal("100"))
+        self.assertEqual(Decimal(monthly["faltam_ton"]), 0)
+
+    def test_a1br_keeps_all_locations_and_a2br_requires_cdma_or_pru(self):
         self.note(local=None)
         self.note(local="OUTRO")
         self.note(product="AREIA 2 DE BRUCUTU", local="")
         result = self.report()
-        self.assertEqual([row["notas"] for row in result["previa"]], [2, 1])
-        self.assertEqual(result["notas_nao_classificadas"], 0)
+        self.assertEqual([row["notas"] for row in result["previa"]], [2, 0, 0])
+        self.assertEqual(result["notas_nao_classificadas"], 1)
 
     def test_error_notes_are_excluded_and_invalid_weight_keeps_only_note_count(self):
         self.note(error=True)

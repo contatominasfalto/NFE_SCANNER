@@ -13,9 +13,9 @@ from .recebimento_schemas import RecebimentoFiltros
 
 
 # Regra do relatorio: A1BR = AREIA 1 DE BRUCUTU; A2BR = AREIA 2 DE BRUCUTU.
-# O local de recebimento nao altera o produto nem cria um terceiro grupo.
+# A1BR inclui todos os locais; A2BR e separado entre CDMA e PRU na previa.
 PRODUCT_NAMES = {"a1br": "AREIA 1 DE BRUCUTU", "a2br": "AREIA 2 DE BRUCUTU"}
-GROUPS = tuple(PRODUCT_NAMES)
+GROUPS = ("a1br", "a2br", "a2br_pru")
 ZERO = Decimal("0")
 
 
@@ -29,11 +29,14 @@ def normalize(value):
     return re.sub(r"[^A-Z0-9]", "", value.upper())
 
 
-def classify_product(product):
+def classify_product(product, location):
     # Apenas nomes/abreviacoes reconhecidos, sem aproximacao com outros materiais.
     name = normalize(product)
     for group, canonical in PRODUCT_NAMES.items():
         if name in {normalize(canonical), normalize(canonical.replace(" DE ", " ")), group.upper()}:
+            if group == "a2br":
+                place = normalize(location)
+                return {"CDMA": "a2br", "PRU": "a2br_pru"}.get(place)
             return group
     return None
 
@@ -61,7 +64,7 @@ def grouped_totals(rows):
     result = {key: {"grupo": key, "notas": 0, "toneladas": ZERO, "notas_sem_peso_valido": 0} for key in GROUPS}
     unknown = 0
     for row in rows:
-        group = classify_product(row.produto)
+        group = classify_product(row.produto, row.local)
         if not group:
             # Registros de erro antigos podem nao ter o flag preenchido.
             if normalize(row.produto) != "ERRO":
@@ -114,10 +117,18 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
     ).all()}
     targets = [daily_meta(days.get(filters.inicio), unit) for unit in ("A1BR", "A2BR")]
+    # Existe uma unica meta A2BR: comparar com CDMA + PRU, sem duplicar a meta.
+    realized = {
+        "a1br": preview["a1br"],
+        "a2br": {
+            "notas": preview["a2br"]["notas"] + preview["a2br_pru"]["notas"],
+            "toneladas": preview["a2br"]["toneladas"] + preview["a2br_pru"]["toneladas"],
+        },
+    }
     months = [{
         "ano": filters.inicio.year, "mes": filters.inicio.month,
         "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
-        "unidades": [compare_month(target["unidade"], preview[target["unidade"].lower()], target) for target in targets],
+        "unidades": [compare_month(target["unidade"], realized[target["unidade"].lower()], target) for target in targets],
         "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
     }]

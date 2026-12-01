@@ -103,16 +103,19 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
   módulo podem consultar/copiar, sem escrita.
 - Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
   Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
-  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
-  e "Hora que gerou relatório: HH:mm", usando o mesmo instante do clique.
+  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm", usando
+  o instante do clique. A linha "Hora que gerou relatório" foi removida.
   Emissão e filtros da tabela principal não interferem no relatório.
 - Removidos os quatro campos de datas, Atualizar, Limpar filtros, interseção
   com Emissão, intervalos de vários dias/meses e atualização a cada 30 s
   deste relatório. Os filtros e a atualização da tabela principal permanecem.
 - Prévia e acompanhamento usam o realizado do **dia**, comparado à meta desse
   mesmo dia. O nome do mês apenas identifica o planejamento ao qual o dia pertence.
-- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, em todos os locais.
-  Sem grupo separado A2BR PRU; sem aproximação com materiais diferentes.
+- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, separado por setor conforme abaixo.
+  A prévia separa A2BR (somente CDMA) e A2BR PRU (somente PRU).
+  A1BR mantém todos os locais. A2BR em local vazio ou desconhecido gera aviso.
+  Sem aproximação com materiais diferentes. A comparação com a meta A2BR
+  soma CDMA + PRU uma vez, sem duplicar a meta existente.
 - Valores em **toneladas**. Peso das notas convertido de kg uma única vez.
   Na API/banco, metas já são TON: o relatório não as converte novamente.
   A tabela recebe kg e converte para TON somente ao salvar.
@@ -153,3 +156,10 @@ marcador interno `!whatsapp_report`; ao reabilitar, remove o marcador. Assim,
 reiniciar o servico nao restaura um acesso desmarcado. O marcador nao integra
 as opcoes publicas nem a resposta de permissoes. Sem nova coluna, migracao,
 SQL direto ou mudanca em `ensure_schema()`. JSON invalido falha sem permissoes.
+
+### Ajustes de 01/12/2026 em homologa??o
+
+Logo oficial existente em `backend/panel/logo.jpg` no cabe?alho responsivo do
+relat?rio, inclu?da tamb?m no PNG. A captura aguarda o carregamento da imagem.
+Pr?via com A1BR, A2BR (CDMA) e A2BR PRU, com marcadores verde, amarelo e azul.
+Sem altera??es de esquema, dados, metas cadastradas, permiss?o ou APK.

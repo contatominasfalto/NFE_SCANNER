@@ -1,6 +1,6 @@
 /* Acompanhamento somente de leitura; calculos e consultas ficam no backend. */
 (() => {
-    const groupNames = { a1br: "A1BR", a2br: "A2BR" };
+    const groupNames = { a1br: "A1BR", a2br: "A2BR", a2br_pru: "A2BR PRU" };
     const number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const integer = new Intl.NumberFormat("pt-BR");
     const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -49,7 +49,8 @@
         else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
         const percentage = item.percentual == null ? "Sem percentual" : `${percent.format(Number(item.percentual))}%`;
         const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
-        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${item.unidade}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+        const label = item.unidade === "A2BR" ? "A2BR (CDMA + PRU)" : item.unidade;
+        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
     }
 
     function render(result) {
@@ -59,7 +60,7 @@
         const generatedTime = updated.toLocaleTimeString("pt-BR", {
             timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         });
-        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}\nHora que gerou relatório: ${generatedTime}`;
+        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}`;
         $("recebimentoTargetTitle").textContent = "Meta dia";
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
         $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
@@ -70,7 +71,7 @@
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");
-        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos dois grupos de produto deste relatório.`);
+        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos três grupos de produto/local deste relatório.`);
         if (result.notas_sem_peso_valido) warnings.push(`${integer.format(result.notas_sem_peso_valido)} nota(s) classificadas têm peso ausente ou inválido: entram na contagem, sem somar toneladas.`);
         const monthlyUnknown = result.meses.reduce((sum, month) => sum + month.notas_nao_classificadas, 0);
         const monthlyWeight = result.meses.reduce((sum, month) => sum + month.notas_sem_peso_valido, 0);
@@ -121,6 +122,7 @@
         if (!ready || !dialog.open) throw new Error("O relatório ainda não está pronto.");
         await document.fonts.ready;
         const section = $("recebimentoReportSection");
+        await Promise.all([...section.querySelectorAll("img")].map(img => img.decode()));
         // Expandir somente o clone: inclui todos os cards mesmo no celular/com rolagem.
         const canvas = await html2canvas(section, {
             backgroundColor: "#ffffff", scale: 2, logging: false,

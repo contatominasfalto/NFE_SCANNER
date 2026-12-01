@@ -31,7 +31,7 @@ class RecebimentoFiltros(BaseModel):
 
 
 class RecebimentoRealizado(BaseModel):
-    grupo: Literal["a1br", "a2br"]
+    grupo: Literal["a1br", "a2br", "a2br_pru"]
     notas: int = Field(ge=0)
     toneladas: Decimal
     notas_sem_peso_valido: int = Field(ge=0)
