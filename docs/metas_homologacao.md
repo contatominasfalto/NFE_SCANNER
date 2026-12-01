@@ -173,3 +173,14 @@ Inclui notas sem erro de todos os produtos/locais; fora dos grupos há aviso de
 que também participam do total. Notas com peso inválido contam, sem somar peso.
 Sem notas, retorna 0 notas / 0,000 TON. O total também faz parte do PNG copiado.
 Sem nova consulta SQL, migração, escrita ou mudança de permissão.
+
+### Meta dia: realizado, saldo e total
+
+O backend retorna `realizado_ton` e `saldo_ton` para A1BR/A2BR no quadro Meta dia.
+A1BR considera todos os locais; A2BR soma CDMA + PRU. Saldo = meta efetiva do
+dia − realizado, sem limitar a zero (negativo indica superação). Sem meta,
+saldo nulo. Ajuste preenchido substitui a meta original, inclusive zero.
+Total de metas soma as duas metas efetivas informadas, sem somar meta e ajuste
+duas vezes. Se nenhuma existir, total não informado; se faltar uma, mostra total
+parcial. A informação aparece junto aos detalhes de cada material e no PNG.
+Sem nova consulta SQL, migração ou escrita de dados.

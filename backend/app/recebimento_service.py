@@ -133,6 +133,17 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
             "toneladas": preview["a2br"]["toneladas"] + preview["a2br_pru"]["toneladas"],
         },
     }
+    daily_targets = []
+    for target in targets:
+        actual = realized[target["unidade"].lower()]["toneladas"]
+        goal = target["toneladas"]
+        daily_targets.append({
+            **target,
+            "realizado_ton": round_ton(actual),
+            # Saldo assinado: negativo significa que o realizado superou a meta.
+            "saldo_ton": round_ton(goal - actual) if goal is not None else None,
+        })
+    informed_goals = [target["toneladas"] for target in targets if target["toneladas"] is not None]
     months = [{
         "ano": filters.inicio.year, "mes": filters.inicio.month,
         "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
@@ -145,7 +156,8 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         "gerado_em": filters.referencia_em,
         "previa": [{**item, "toneladas": round_ton(item["toneladas"])} for item in preview.values()],
         "total_dia": total_day,
-        "metas_periodo": targets,
+        "metas_periodo": daily_targets,
+        "total_meta_dia": round_ton(sum(informed_goals, ZERO)) if informed_goals else None,
         "meses": months, "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
     }

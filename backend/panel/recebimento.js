@@ -39,6 +39,11 @@
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
     }
 
+    function dailyTarget(item) {
+        const balance = item.saldo_ton == null ? "Não informado" : tonsValue(item.saldo_ton);
+        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div><div class="receiving-target-info">${targetDetails(item)}<small class="receiving-target-balance"><span>Realizado / Saldo</span><strong>${tonsValue(item.realizado_ton)} / ${balance}</strong></small></div></div>`;
+    }
+
     function monthlyUnit(item) {
         const group = item.unidade.toLowerCase(), target = item.meta;
         let balance;
@@ -65,7 +70,11 @@
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
         $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
         $("recebimentoPreviewTotalValue").textContent = `${integer.format(result.total_dia.notas)} nota(s) / ${tonsValue(result.total_dia.toneladas)}`;
-        $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(item => `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div>${targetDetails(item)}</div>`).join("");
+        $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(dailyTarget).join("");
+        $("recebimentoTargetTotalValue").textContent = result.total_meta_dia == null ? "Não informado" : tonsValue(result.total_meta_dia);
+        const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;
+        $("recebimentoTargetTotalHint").textContent = result.total_meta_dia != null && missingGoals ? `Total parcial: ${missingGoals} material sem meta.` : "";
+        $("recebimentoTargetTotalHint").hidden = !$("recebimentoTargetTotalHint").textContent;
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
             return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}</section>`;

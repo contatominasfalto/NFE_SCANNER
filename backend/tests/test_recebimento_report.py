@@ -90,6 +90,48 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(total["notas"], 0)
         self.assertEqual(Decimal(total["toneladas"]), Decimal("0.000"))
 
+    def test_goal_card_includes_daily_actual_balance_and_total_without_double_counting_pru(self):
+        self.goals(meta_a1br="10", meta_a2br="20")
+        self.note(kg=4000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=2500)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=4500)
+        self.note(kg=999000, bip="2026-11-27T12:00:00")
+        result = self.report()
+        first, second = result["metas_periodo"]
+        self.assertEqual(Decimal(first["realizado_ton"]), Decimal("4.000"))
+        self.assertEqual(Decimal(first["saldo_ton"]), Decimal("6.000"))
+        self.assertEqual(Decimal(second["realizado_ton"]), Decimal("7.000"))
+        self.assertEqual(Decimal(second["saldo_ton"]), Decimal("13.000"))
+        self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("30.000"))
+
+    def test_goal_card_uses_adjustment_and_signed_balance_including_zero(self):
+        self.goals(meta_a1br="100", meta_a2br="200", ajuste_a1br="5", ajuste_a2br="0")
+        self.note(kg=7000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000)
+        result = self.report()
+        self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("5.000"))
+        self.assertEqual([Decimal(item["saldo_ton"]) for item in result["metas_periodo"]],
+                         [Decimal("-2.000"), Decimal("-1.000")])
+
+    def test_goal_card_missing_goals_keep_actual_but_balance_and_total_unknown(self):
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=3500)
+        result = self.report()
+        self.assertIsNone(result["total_meta_dia"])
+        self.assertTrue(all(item["saldo_ton"] is None for item in result["metas_periodo"]))
+        self.assertEqual(Decimal(result["metas_periodo"][1]["realizado_ton"]), Decimal("3.500"))
+        self.goals(meta_a1br="0")
+        result = self.report()
+        self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("0.000"))
+        self.assertIsNone(result["metas_periodo"][1]["saldo_ton"])
+
+    def test_goal_card_zero_balance_when_goal_is_achieved(self):
+        self.goals(meta_a1br="1.250", meta_a2br="2.750")
+        self.note(kg=1250)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=2750)
+        result = self.report()
+        self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("4.000"))
+        self.assertTrue(all(Decimal(item["saldo_ton"]) == 0 for item in result["metas_periodo"]))
+
     def test_product_normalization_ignores_location_without_matching_other_materials(self):
         self.note(product=" areia  1 - de brucutu ", local=" cdma ")
         self.note(product="AREIA 10 DE BRUCUTU")

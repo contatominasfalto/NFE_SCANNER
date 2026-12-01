@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261201-02">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261201-03">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -430,7 +430,7 @@
       <div id="recebimentoReportResults" class="receiving-results" hidden>
         <div class="receiving-grid">
           <section class="receiving-card"><h3>Prévia do Recebimento</h3><p id="recebimentoPreviewPeriod" class="receiving-period"></p><div id="recebimentoPreviewRows"></div><div class="receiving-line receiving-total" id="recebimentoPreviewTotal"><strong>Total do dia</strong><span id="recebimentoPreviewTotalValue"></span></div></section>
-          <section class="receiving-card"><h3 id="recebimentoTargetTitle">Meta dia</h3><p id="recebimentoTargetPeriod" class="receiving-period"></p><div id="recebimentoTargetRows"></div></section>
+          <section class="receiving-card"><h3 id="recebimentoTargetTitle">Meta dia</h3><p id="recebimentoTargetPeriod" class="receiving-period"></p><div id="recebimentoTargetRows"></div><div class="receiving-line receiving-total" id="recebimentoTargetTotal"><strong>Total de metas</strong><span id="recebimentoTargetTotalValue"></span></div><small id="recebimentoTargetTotalHint" class="receiving-total-hint" hidden></small></section>
           <section class="receiving-card receiving-month-card"><h3>Acompanhamento mês</h3><div id="recebimentoMonthlyRows"></div></section>
         </div>
         <div id="recebimentoWarnings" class="receiving-warnings" role="status"></div>
@@ -439,6 +439,7 @@
           <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
           <li>Realizado por Bip do início do dia até o clique, comparado à meta desse dia. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
           <li>Na prévia, A2BR separa CDMA e PRU. Na comparação com a meta A2BR, o realizado soma CDMA e PRU. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
+          <li>No quadro Meta dia, o realizado de A2BR soma CDMA + PRU. Saldo = meta do dia menos realizado, podendo ser negativo. Sem meta, o saldo não é informado. O total de metas soma as metas efetivas informadas de A1BR e A2BR, sem duplicar ajustes.</li>
           <li>O Total do dia inclui todas as notas sem erro bipadas desde 00:00 até o clique, inclusive produtos ou locais fora dos três grupos. Pesos inválidos não somam toneladas.</li>
           <li>A referência usa o horário de Brasília no instante do clique. O relatório fica fixo; um novo clique gera uma nova referência.</li>
         </ul></details>
@@ -490,6 +491,6 @@
   <script src="/painel-assets/app.js?v=20261130-08"></script>
   <script src="/painel-assets/metas.js?v=20261130-05"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
-  <script src="/painel-assets/recebimento.js?v=20261201-02"></script>
+  <script src="/painel-assets/recebimento.js?v=20261201-03"></script>
 </body>
 </html>
