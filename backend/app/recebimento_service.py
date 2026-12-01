@@ -140,8 +140,8 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         daily_targets.append({
             **target,
             "realizado_ton": round_ton(actual),
-            # Saldo assinado: negativo significa que o realizado superou a meta.
-            "saldo_ton": round_ton(goal - actual) if goal is not None else None,
+            # Saldo de desempenho: positivo acima da meta, negativo abaixo.
+            "saldo_ton": round_ton(actual - goal) if goal is not None else None,
         })
     informed_goals = [target["toneladas"] for target in targets if target["toneladas"] is not None]
     months = [{

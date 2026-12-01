@@ -177,8 +177,8 @@ Sem nova consulta SQL, migração, escrita ou mudança de permissão.
 ### Meta dia: realizado, saldo e total
 
 O backend retorna `realizado_ton` e `saldo_ton` para A1BR/A2BR no quadro Meta dia.
-A1BR considera todos os locais; A2BR soma CDMA + PRU. Saldo = meta efetiva do
-dia − realizado, sem limitar a zero (negativo indica superação). Sem meta,
+A1BR considera todos os locais; A2BR soma CDMA + PRU. Saldo = realizado do
+dia − meta efetiva: positivo acima da meta, zero na meta e negativo abaixo. Sem meta,
 saldo nulo. Ajuste preenchido substitui a meta original, inclusive zero.
 Total de metas soma as duas metas efetivas informadas, sem somar meta e ajuste
 duas vezes. Se nenhuma existir, total não informado; se faltar uma, mostra total

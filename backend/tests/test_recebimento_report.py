@@ -99,9 +99,9 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report()
         first, second = result["metas_periodo"]
         self.assertEqual(Decimal(first["realizado_ton"]), Decimal("4.000"))
-        self.assertEqual(Decimal(first["saldo_ton"]), Decimal("6.000"))
+        self.assertEqual(Decimal(first["saldo_ton"]), Decimal("-6.000"))
         self.assertEqual(Decimal(second["realizado_ton"]), Decimal("7.000"))
-        self.assertEqual(Decimal(second["saldo_ton"]), Decimal("13.000"))
+        self.assertEqual(Decimal(second["saldo_ton"]), Decimal("-13.000"))
         self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("30.000"))
 
     def test_goal_card_uses_adjustment_and_signed_balance_including_zero(self):
@@ -111,7 +111,7 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report()
         self.assertEqual(Decimal(result["total_meta_dia"]), Decimal("5.000"))
         self.assertEqual([Decimal(item["saldo_ton"]) for item in result["metas_periodo"]],
-                         [Decimal("-2.000"), Decimal("-1.000")])
+                         [Decimal("2.000"), Decimal("1.000")])
 
     def test_goal_card_missing_goals_keep_actual_but_balance_and_total_unknown(self):
         self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=3500)
