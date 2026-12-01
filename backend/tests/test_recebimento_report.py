@@ -54,6 +54,42 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual([Decimal(item["toneladas"]) for item in report["previa"]], [Decimal("1.500"), Decimal("2.500"), Decimal("3.500")])
         self.assertEqual([item["notas"] for item in report["previa"]], [1, 1, 1])
 
+    def test_daily_total_matches_three_notes_from_cdma_and_pru(self):
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=35930)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=35010)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=35170)
+        self.note(kg=900000, bip="2026-11-27T23:59:59")
+        self.note(kg=900000, bip="2026-11-28T12:00:00.000001")
+        total = self.report()["total_dia"]
+        self.assertEqual(total["notas"], 3)
+        self.assertEqual(Decimal(total["toneladas"]), Decimal("106.110"))
+
+    def test_daily_total_includes_other_products_but_excludes_errors_and_invalid_weights(self):
+        self.note(kg=1000)
+        self.note(product="BRITA", kg=2500)
+        self.note(product="AREIA 2 DE BRUCUTU", local=None, kg=500)
+        self.note(product="BRITA", kg=None)
+        self.note(kg=-200)
+        self.note(error=True, kg=100000)
+        self.note(number="ERRO", kg=100000)
+        self.note(product="ERRO", kg=100000)
+        total = self.report()["total_dia"]
+        self.assertEqual(total["notas"], 5)
+        self.assertEqual(Decimal(total["toneladas"]), Decimal("4.000"))
+
+    def test_daily_total_rounds_once_after_aggregating_all_groups(self):
+        self.note(kg=1000.25)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=1000.25)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000.25)
+        result = self.report()
+        self.assertEqual(Decimal(result["total_dia"]["toneladas"]), Decimal("3.001"))
+        self.assertEqual(sum(Decimal(r["toneladas"]) for r in result["previa"]), Decimal("3.000"))
+
+    def test_daily_total_is_zero_without_notes(self):
+        total = self.report()["total_dia"]
+        self.assertEqual(total["notas"], 0)
+        self.assertEqual(Decimal(total["toneladas"]), Decimal("0.000"))
+
     def test_product_normalization_ignores_location_without_matching_other_materials(self):
         self.note(product=" areia  1 - de brucutu ", local=" cdma ")
         self.note(product="AREIA 10 DE BRUCUTU")
@@ -162,6 +198,8 @@ class RecebimentoReportTests(unittest.TestCase):
         result = self.report()
         self.assertEqual(result["previa"][1]["notas"], 725)
         self.assertEqual(Decimal(result["previa"][1]["toneladas"]), Decimal("725"))
+        self.assertEqual(result["total_dia"]["notas"], 725)
+        self.assertEqual(Decimal(result["total_dia"]["toneladas"]), Decimal("725"))
 
     def test_percentage_can_exceed_100_and_excess_does_not_show_negative_remaining(self):
         self.goals(meta_a1br="0")

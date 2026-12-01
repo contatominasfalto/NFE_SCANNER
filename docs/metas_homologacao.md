@@ -163,3 +163,13 @@ Logo oficial existente em `backend/panel/logo.jpg` no cabe?alho responsivo do
 relat?rio, inclu?da tamb?m no PNG. A captura aguarda o carregamento da imagem.
 Pr?via com A1BR, A2BR (CDMA) e A2BR PRU, com marcadores verde, amarelo e azul.
 Sem altera??es de esquema, dados, metas cadastradas, permiss?o ou APK.
+
+### Total do dia na prévia
+
+Linha abaixo dos três grupos com contagem de notas e toneladas. A API calcula
+`total_dia` usando os COUNT/SUM da consulta agregada no banco, de 00:00 até o
+instante do clique, sem paginação nem soma de valores arredondados na tela.
+Inclui notas sem erro de todos os produtos/locais; fora dos grupos há aviso de
+que também participam do total. Notas com peso inválido contam, sem somar peso.
+Sem notas, retorna 0 notas / 0,000 TON. O total também faz parte do PNG copiado.
+Sem nova consulta SQL, migração, escrita ou mudança de permissão.

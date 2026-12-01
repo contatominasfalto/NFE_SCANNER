@@ -112,7 +112,15 @@ def compare_month(unit, actual, target):
 
 
 def build_receiving_report(db, filters: RecebimentoFiltros):
-    preview, unknown = grouped_totals(aggregate_notes(db, filters))
+    rows = aggregate_notes(db, filters)
+    preview, unknown = grouped_totals(rows)
+    # Total do periodo de Bip no banco, inclusive outros produtos/locais.
+    # Reutiliza COUNT/SUM da consulta; nao soma linhas arredondadas da tela.
+    valid_rows = [row for row in rows if normalize(row.produto) != "ERRO"]
+    total_day = {
+        "notas": sum(row.notas for row in valid_rows),
+        "toneladas": round_ton(sum((Decimal(str(row.kg or 0)) for row in valid_rows), ZERO) / Decimal("1000")),
+    }
     days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
         MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
     ).all()}
@@ -136,6 +144,7 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         "referencia": "bip", "filtros": filters,
         "gerado_em": filters.referencia_em,
         "previa": [{**item, "toneladas": round_ton(item["toneladas"])} for item in preview.values()],
+        "total_dia": total_day,
         "metas_periodo": targets,
         "meses": months, "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),

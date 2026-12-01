@@ -37,6 +37,11 @@ class RecebimentoRealizado(BaseModel):
     notas_sem_peso_valido: int = Field(ge=0)
 
 
+class RecebimentoTotal(BaseModel):
+    notas: int = Field(ge=0)
+    toneladas: Decimal
+
+
 class RecebimentoMeta(BaseModel):
     unidade: Literal["A1BR", "A2BR"]
     toneladas: Decimal | None
@@ -71,6 +76,7 @@ class RecebimentoRelatorio(BaseModel):
     filtros: RecebimentoFiltros
     gerado_em: datetime
     previa: list[RecebimentoRealizado]
+    total_dia: RecebimentoTotal
     metas_periodo: list[RecebimentoMeta]
     meses: list[RecebimentoMes]
     notas_nao_classificadas: int = Field(ge=0)

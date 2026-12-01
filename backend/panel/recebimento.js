@@ -64,6 +64,7 @@
         $("recebimentoTargetTitle").textContent = "Meta dia";
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
         $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
+        $("recebimentoPreviewTotalValue").textContent = `${integer.format(result.total_dia.notas)} nota(s) / ${tonsValue(result.total_dia.toneladas)}`;
         $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(item => `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div>${targetDetails(item)}</div>`).join("");
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
@@ -71,7 +72,7 @@
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");
-        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos três grupos de produto/local deste relatório.`);
+        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos três grupos de produto/local deste relatório, mas estão incluídas no Total do dia.`);
         if (result.notas_sem_peso_valido) warnings.push(`${integer.format(result.notas_sem_peso_valido)} nota(s) classificadas têm peso ausente ou inválido: entram na contagem, sem somar toneladas.`);
         const monthlyUnknown = result.meses.reduce((sum, month) => sum + month.notas_nao_classificadas, 0);
         const monthlyWeight = result.meses.reduce((sum, month) => sum + month.notas_sem_peso_valido, 0);

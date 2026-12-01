@@ -524,3 +524,5 @@ tbody tr:hover td {
 /* Marca no cabecalho do acompanhamento e na imagem copiada. */
 .receiving-brand{display:flex;align-items:center;gap:18px;flex:1;min-width:0}.receiving-brand>div{min-width:0}.receiving-logo{display:block;width:96px;height:96px;object-fit:contain;flex:0 0 auto}.receiving-modal .modal-actions{flex-shrink:0}.receiving-marker.a2br_pru{background:#3d77d8}
 @media(max-width:700px){.receiving-brand{gap:10px}.receiving-logo{width:64px;height:64px}.receiving-modal header{align-items:flex-start;flex-wrap:wrap}.receiving-brand{flex-basis:100%}.receiving-modal .modal-actions{margin-left:auto}.receiving-brand h2{font-size:18px}}
+
+.receiving-total{margin-top:10px;padding:12px 10px;background:var(--info);border-top:2px solid var(--orange);border-bottom:0;border-radius:4px;font-weight:800}
