@@ -30,6 +30,14 @@ test('mensal mostra realizado sem inventar meta ou percentual', () => {
     assert.doesNotMatch(html, /informad|percentual|progressbar|0 TON/);
     assert.equal(helpers.monthlyUnit({unidade:'A1BR',realizado_ton:'0',meta:{toneladas:null}}), '');
 });
+test('meta dia mostra meta ao lado do material e pendente em linha separada', () => {
+    const html = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'2.620'});
+    assert.match(html, /receiving-daily-goal[^>]*>30,00<\/span>/);
+    assert.match(html, /receiving-daily-pending.*Pendente.*2,62 TON/);
+    const attained = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'0'});
+    assert.match(attained, /30,00/);
+    assert.doesNotMatch(attained, /receiving-daily-pending/);
+});
 test('mensal mostra meta sem realizado zero e oculta total vazio', () => {
     const html = helpers.monthlyUnit({unidade:'A2BR',realizado_ton:'0',meta:{toneladas:'80'},percentual:'0',faltam_ton:'80'});
     assert.match(html, /Meta: 80 TON/);
