@@ -245,3 +245,16 @@ Notas permanecem em kg e são divididas por 1000 uma única vez no relatório;
 metas em TON não são divididas novamente. Nenhuma migração ou atualização de
 dados existentes. O rótulo Volume Pendente continua mostrando a soma das metas
 diárias, conforme mudança apenas de nomenclatura solicitada anteriormente.
+
+### Duas casas decimais na apresentação (02/12/2026)
+
+Substitui a formatação anterior de três casas: cadastro e totais de Recebimento
+e Expedição usam xx.xxx,xx TON. Digitar 80000 mostra 80.000,00 TON após Tab.
+Entradas novas aceitam até duas casas; mais casas exigem correção explícita.
+No relatório WhatsApp, pesos usam até duas casas sem zeros finais: 80.000 TON,
+70,18 TON e 35,9 TON. Arredondamento decimal HALF_UP somente na apresentação;
+somas, saldos, percentuais e respostas da API mantêm a precisão anterior.
+Por isso, somar valores visuais arredondados pode diferir em 0,01 do total,
+que é arredondado apenas após a soma exata. Percentuais mantêm duas casas.
+Metas antigas com terceira casa mantêm o valor original quando o campo não
+é alterado, inclusive ao salvar outros campos. Nenhuma migração ou reescala.

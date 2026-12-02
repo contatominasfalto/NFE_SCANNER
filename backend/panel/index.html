@@ -398,7 +398,7 @@
   <dialog id="metasDialog" aria-labelledby="metasTitle">
     <section class="modal xlarge metas-modal" id="metasModalSection">
       <header>
-        <div><p class="eyebrow">PLANEJAMENTO MENSAL · ENTRADA EM KG</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
+        <div><p class="eyebrow">PLANEJAMENTO MENSAL · TONELADAS (TON)</p><h2 id="metasTitle">Meta Expedição</h2><small id="metasStatus" role="status" aria-live="polite">Selecione um mês cadastrado ou crie um planejamento.</small></div>
         <div class="modal-actions"><button class="icon-button" type="button" data-maximize="metasModalSection" aria-label="Maximizar metas" title="Maximizar metas">□</button><button class="icon-button" id="metasClose" type="button" aria-label="Fechar metas">×</button></div>
       </header>
       <div class="metas-toolbar">
@@ -409,7 +409,7 @@
           <button class="primary" type="submit" id="metasNew">＋ Criar mês</button>
         </form>
       </div>
-      <p class="metas-help" id="metasHelp">Valores em toneladas (TON), com até três casas decimais. Ex.: 80 = 80 toneladas; 37,130 = 37 toneladas e 130 kg.</p>
+      <p class="metas-help" id="metasHelp">Valores em toneladas (TON), com duas casas decimais. Ex.: 80000 = 80.000,00 TON (80 mil toneladas).</p>
       <div id="metasMessage" class="metas-message" role="status" aria-live="polite"></div>
       <div id="metasEmpty" class="metas-empty">Nenhum mês selecionado. Consulte os meses cadastrados ou crie um planejamento.</div>
       <div class="metas-table-wrap" id="metasTableWrap" hidden>
@@ -490,9 +490,9 @@
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="/painel-assets/app.js?v=20261130-08"></script>
-  <script src="/painel-assets/metas.js?v=20261202-01"></script>
+  <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
-  <script src="/painel-assets/decimal_format.js?v=20261202-01"></script>
+  <script src="/painel-assets/decimal_format.js?v=20261202-02"></script>
   <script src="/painel-assets/recebimento.js?v=20261202-06"></script>
 </body>
 </html>
