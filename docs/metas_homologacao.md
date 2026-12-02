@@ -289,3 +289,12 @@ meta mensal original; metadados mensais não contabilizam ajustes aplicados.
 Meta dia mantém ajuste preenchido como referência, ou meta original quando
 vazio, menos realizado diário. Prévia, conversão kg/TON, período por Bip,
 visibilidade e dados cadastrados permanecem preservados. Sem migração.
+
+### Meta dia: meta e pendente em duas linhas (02/12/2026)
+
+Meta diária efetiva aparece ao lado do material, em destaque e com duas casas
+decimais (TON). Abaixo, Pendente em vermelho mostra meta menos realizado em TON,
+mantendo a regra de até duas casas sem zeros finais. Volume Pendente mantém a
+soma dos pendentes. Valores zero/nulos ficam ocultos individualmente: uma meta
+positiva já atingida continua visível, sem imprimir pendente zero. Mesmo formato
+no modal compacto e no PNG. Sem alteração de consultas ou cálculos.
