@@ -103,16 +103,19 @@ feita no serviço de homologação após o deploy, nunca usando o banco produtiv
   módulo podem consultar/copiar, sem escrita.
 - Referência fixa: instante do clique convertido para **America/Sao_Paulo**.
   Notas consideradas por **data/hora do Bip**, de 00:00 até esse instante,
-  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm"
-  e "Hora que gerou relatório: HH:mm", usando o mesmo instante do clique.
+  inclusive. A prévia e a imagem copiada mostram "Bip de 00:00 a HH:mm", usando
+  o instante do clique. A linha "Hora que gerou relatório" foi removida.
   Emissão e filtros da tabela principal não interferem no relatório.
 - Removidos os quatro campos de datas, Atualizar, Limpar filtros, interseção
   com Emissão, intervalos de vários dias/meses e atualização a cada 30 s
   deste relatório. Os filtros e a atualização da tabela principal permanecem.
 - Prévia e acompanhamento usam o realizado do **dia**, comparado à meta desse
   mesmo dia. O nome do mês apenas identifica o planejamento ao qual o dia pertence.
-- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, em todos os locais.
-  Sem grupo separado A2BR PRU; sem aproximação com materiais diferentes.
+- A1BR = **AREIA 1 DE BRUCUTU**; A2BR = **AREIA 2 DE BRUCUTU**, separado por setor conforme abaixo.
+  A prévia separa A2BR (somente CDMA) e A2BR PRU (somente PRU).
+  A1BR mantém todos os locais. A2BR em local vazio ou desconhecido gera aviso.
+  Sem aproximação com materiais diferentes. A comparação com a meta A2BR
+  soma CDMA + PRU uma vez, sem duplicar a meta existente.
 - Valores em **toneladas**. Peso das notas convertido de kg uma única vez.
   Na API/banco, metas já são TON: o relatório não as converte novamente.
   A tabela recebe kg e converte para TON somente ao salvar.
@@ -153,3 +156,76 @@ marcador interno `!whatsapp_report`; ao reabilitar, remove o marcador. Assim,
 reiniciar o servico nao restaura um acesso desmarcado. O marcador nao integra
 as opcoes publicas nem a resposta de permissoes. Sem nova coluna, migracao,
 SQL direto ou mudanca em `ensure_schema()`. JSON invalido falha sem permissoes.
+
+### Ajustes de 01/12/2026 em homologa??o
+
+Logo oficial existente em `backend/panel/logo.jpg` no cabe?alho responsivo do
+relat?rio, inclu?da tamb?m no PNG. A captura aguarda o carregamento da imagem.
+Pr?via com A1BR, A2BR (CDMA) e A2BR PRU, com marcadores verde, amarelo e azul.
+Sem altera??es de esquema, dados, metas cadastradas, permiss?o ou APK.
+
+### Total do dia na prévia
+
+Linha abaixo dos três grupos com contagem de notas e toneladas. A API calcula
+`total_dia` usando os COUNT/SUM da consulta agregada no banco, de 00:00 até o
+instante do clique, sem paginação nem soma de valores arredondados na tela.
+Inclui notas sem erro de todos os produtos/locais; fora dos grupos há aviso de
+que também participam do total. Notas com peso inválido contam, sem somar peso.
+Sem notas, retorna 0 notas / 0,000 TON. O total também faz parte do PNG copiado.
+Sem nova consulta SQL, migração, escrita ou mudança de permissão.
+
+### Meta dia: realizado, saldo e total
+
+O backend retorna `realizado_ton` e `saldo_ton` para A1BR/A2BR no quadro Meta dia.
+A1BR considera todos os locais; A2BR soma CDMA + PRU. Saldo = realizado do
+dia − meta efetiva: positivo acima da meta, zero na meta e negativo abaixo. Sem meta,
+saldo nulo. Ajuste preenchido substitui a meta original, inclusive zero.
+Total de metas soma as duas metas efetivas informadas, sem somar meta e ajuste
+duas vezes. Se nenhuma existir, total não informado; se faltar uma, mostra total
+parcial. A informação aparece junto aos detalhes de cada material e no PNG.
+Sem nova consulta SQL, migração ou escrita de dados.
+
+### Total do acompanhamento e unidades (02/12/2026)
+
+O acompanhamento inclui total de realizado / meta, saldo (realizado menos meta)
+e percentual ponderado: soma do realizado / soma das metas vezes 100. Considera
+A1BR + A2BR (CDMA + PRU), sem duplicar a meta A2BR. Sem as duas metas, a soma
+informada fica identificada como parcial e não calcula saldo nem percentual
+global. Meta zero não permite divisão; ajustes negativos também não geram
+comparação global. A referência continua sendo o dia do Bip até o clique.
+
+Cadastro das metas permanece em kg inteiros, convertido uma única vez para TON
+na API/armazenamento existente. Notas são agregadas no banco em kg com seis
+casas decimais e convertidas uma vez por 1000 para TON com até nove casas.
+Todos os quadros usam essa mesma precisão, preservando frações de kg; a tela
+mostra pelo menos três casas e conserva casas adicionais quando necessárias.
+O formatador decimal evita converter pesos para Number no navegador. Percentuais
+usam Decimal no servidor e arredondamento a duas casas após a divisão.
+
+O total da prévia inclui todos os produtos válidos do dia; o acompanhamento
+compara apenas os materiais das metas, conforme identificação junto ao total.
+Sem alteração de banco, migração ou recálculo de metas existentes.
+
+
+### Correcao do acumulado mensal (02/12/2026)
+
+Substitui a regra diaria do quadro Acompanhamento mes descrita anteriormente.
+Previa e Meta dia permanecem diarios. O Acompanhamento mes consulta o realizado
+por Bip desde o primeiro dia do mes (00:00) ate o instante do clique, em Brasilia.
+Compara com a soma das metas efetivas de todos os dias do mes completo, incluindo
+planejamento futuro; ajuste preenchido substitui a meta original, inclusive zero.
+Dias sem meta permanecem identificados. Nao mistura meses, data de emissao ou
+notas posteriores ao clique. A2BR mensal soma CDMA + PRU sem duplicar metas.
+Total, saldo, faltante e percentual mensal usam exclusivamente esses valores
+mensais. O total diario e os saldos de Meta dia nao recebem notas de outros dias.
+Tres SELECTs agregados/de metas, nenhuma escrita, migracao ou alteracao de unidade.
+
+### Imagem compacta do WhatsApp (02/12/2026)
+
+A copia automatica e o botao Copiar imagem usam o modal compacto com largura
+de 1200 px e altura ajustada ao conteudo, renderizado em escala 2 para nitidez.
+Captura somente o modal, sem sombra ou margens externas. Mantem logo, tres
+quadros completos, totais, avisos e referencia. Botoes, status da copia e criterios
+continuam fora do PNG. O clone recebe o formato compacto mesmo quando a tela
+esta maximizada ou em celular; a visualizacao aberta nao muda durante a copia.
+Sem alteracao de calculos, consultas, dados ou permissoes.

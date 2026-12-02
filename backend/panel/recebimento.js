@@ -1,14 +1,12 @@
 /* Acompanhamento somente de leitura; calculos e consultas ficam no backend. */
 (() => {
-    const groupNames = { a1br: "A1BR", a2br: "A2BR" };
-    const number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const groupNames = { a1br: "A1BR", a2br: "A2BR", a2br_pru: "A2BR PRU" };
     const integer = new Intl.NumberFormat("pt-BR");
-    const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let controller = null, requestId = 0, busy = false, ready = false;
     const dialog = $("recebimentoReportDialog");
     const allowed = () => !!currentUser?.permissions?.modules?.whatsapp_report;
     const displayDate = value => value.split("-").reverse().join("/");
-    const tonsValue = value => value == null ? "Não informada" : `${number.format(Number(value))} TON`;
+    const tonsValue = value => value == null ? "Não informada" : `${formatReportDecimal(value)} TON`;
     const marker = group => `<span class="receiving-marker ${group}" aria-hidden="true"></span>`;
 
     function setStatus(text, error = false) {
@@ -39,6 +37,11 @@
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
     }
 
+    function dailyTarget(item) {
+        const balance = item.saldo_ton == null ? "Não informado" : tonsValue(item.saldo_ton);
+        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div><div class="receiving-target-info">${targetDetails(item)}<small class="receiving-target-balance"><span>Realizado / Saldo</span><strong>${tonsValue(item.realizado_ton)} / ${balance}</strong></small></div></div>`;
+    }
+
     function monthlyUnit(item) {
         const group = item.unidade.toLowerCase(), target = item.meta;
         let balance;
@@ -47,30 +50,44 @@
         else if (Number(item.excedente_ton) > 0) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
         else if (Number(item.faltam_ton) === 0) balance = `Meta atingida · Faltam ${tonsValue(item.faltam_ton)}`;
         else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
-        const percentage = item.percentual == null ? "Sem percentual" : `${percent.format(Number(item.percentual))}%`;
+        const percentage = item.percentual == null ? "Sem percentual" : `${formatReportDecimal(item.percentual, 2)}%`;
         const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
-        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${item.unidade}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+        const label = item.unidade === "A2BR" ? "A2BR (CDMA + PRU)" : item.unidade;
+        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+    }
+
+    function monthlyTotal(total) {
+        const goal = total.meta_ton == null ? "Não informado" : tonsValue(total.meta_ton);
+        const balance = total.saldo_ton == null ? "Não informado" : tonsValue(total.saldo_ton);
+        const percentage = total.percentual == null ? "Sem percentual" : `${formatReportDecimal(total.percentual, 2)}%`;
+        const hint = total.meta_ton != null && total.metas_sem_meta ? `<small class="receiving-total-hint">Meta parcial: ${total.metas_sem_meta} material sem meta. Comparação não calculada.</small>` : "";
+        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint">Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"><span>Saldo: ${balance}</span><strong>${percentage}</strong></div>${hint}</div>`;
     }
 
     function render(result) {
-        const start = result.meses[0].realizado_inicio;
+        const start = result.gerado_em.slice(0, 10);
         const basis = "Bip";
         const updated = new Date(result.gerado_em);
         const generatedTime = updated.toLocaleTimeString("pt-BR", {
             timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
         });
-        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}\nHora que gerou relatório: ${generatedTime}`;
+        $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}`;
         $("recebimentoTargetTitle").textContent = "Meta dia";
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
         $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
-        $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(item => `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div>${targetDetails(item)}</div>`).join("");
+        $("recebimentoPreviewTotalValue").textContent = `${integer.format(result.total_dia.notas)} nota(s) / ${tonsValue(result.total_dia.toneladas)}`;
+        $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(dailyTarget).join("");
+        $("recebimentoTargetTotalValue").textContent = result.total_meta_dia == null ? "Não informado" : tonsValue(result.total_meta_dia);
+        const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;
+        $("recebimentoTargetTotalHint").textContent = result.total_meta_dia != null && missingGoals ? `Total parcial: ${missingGoals} material sem meta.` : "";
+        $("recebimentoTargetTotalHint").hidden = !$("recebimentoTargetTotalHint").textContent;
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}</section>`;
+            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado por ${basis} de ${displayDate(month.realizado_inicio)} a ${displayDate(month.realizado_fim)} às ${generatedTime} · meta do mês completo</p>${month.unidades.map(monthlyUnit).join("")}${monthlyTotal(month.total)}</section>`;
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");
-        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos dois grupos de produto deste relatório.`);
+        if (result.notas_nao_classificadas) warnings.push(`${integer.format(result.notas_nao_classificadas)} nota(s) do período não entram nos três grupos de produto/local deste relatório, mas estão incluídas no Total do dia.`);
         if (result.notas_sem_peso_valido) warnings.push(`${integer.format(result.notas_sem_peso_valido)} nota(s) classificadas têm peso ausente ou inválido: entram na contagem, sem somar toneladas.`);
         const monthlyUnknown = result.meses.reduce((sum, month) => sum + month.notas_nao_classificadas, 0);
         const monthlyWeight = result.meses.reduce((sum, month) => sum + month.notas_sem_peso_valido, 0);
@@ -121,16 +138,19 @@
         if (!ready || !dialog.open) throw new Error("O relatório ainda não está pronto.");
         await document.fonts.ready;
         const section = $("recebimentoReportSection");
-        // Expandir somente o clone: inclui todos os cards mesmo no celular/com rolagem.
+        await Promise.all([...section.querySelectorAll("img")].map(img => img.decode()));
+        // Usar o formato compacto apenas na copia, independente da tela/maximizacao.
+        // Altura automatica inclui todos os cards sem margens externas ou rolagem.
+        const captureWidth = 1200;
         const canvas = await html2canvas(section, {
             backgroundColor: "#ffffff", scale: 2, logging: false,
             windowWidth: 1440, windowHeight: 1000,
             onclone: doc => {
                 const copy = doc.getElementById("recebimentoReportSection");
                 const modal = doc.getElementById("recebimentoReportDialog");
-                modal.style.cssText = "position:absolute;inset:0 auto auto 0;display:block;width:1360px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0";
+                modal.style.cssText = `position:absolute;inset:0 auto auto 0;display:block;width:${captureWidth}px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0;border:0`;
                 copy.classList.remove("maximized");
-                copy.style.cssText = "position:relative;inset:auto;width:1360px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;padding:24px;background:white";
+                copy.style.cssText = `position:relative;inset:auto;width:${captureWidth}px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;margin:0;padding:26px;background:white;box-shadow:none`;
                 doc.getElementById("recebimentoReportResults").style.cssText = "overflow:visible;flex:none;min-height:0";
                 copy.querySelector(".receiving-criteria").hidden = true;
             },
@@ -154,7 +174,7 @@
             if (openNew) {
                 const instant = new Date();
                 if (!dialog.open) dialog.showModal();
-                setModalMaximized("recebimentoReportSection", true);
+                setModalMaximized("recebimentoReportSection", false);
                 image = loadReport(instant).then(captureModal);
             } else image = captureModal();
             // Iniciar a escrita no gesto do clique; o PNG e resolvido após a consulta.
