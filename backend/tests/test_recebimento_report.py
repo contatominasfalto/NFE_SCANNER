@@ -406,6 +406,32 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(after["meses"][0]["realizado_inicio"], "2026-12-01")
         self.assertEqual(Decimal(after["meses"][0]["total"]["realizado_ton"]), 3)
 
+    def test_pending_day_is_goal_minus_realized_in_tonnes_and_a2br_combines_sectors(self):
+        self.goals(meta_a1br="80", meta_a2br="80")
+        self.note(kg=80000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=34190)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=35990)
+        self.note(kg=9000, bip="2026-11-27T12:00:00")
+        result = self.report()
+        self.assertEqual([Decimal(i["pendente_ton"]) for i in result["metas_periodo"]], [Decimal("0"), Decimal("9.820")])
+        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("9.820"))
+        self.assertEqual(Decimal(result["total_meta_dia"]), 160)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["realizado_ton"]), Decimal("159.180"))
+
+    def test_pending_day_respects_adjustment_zero_missing_and_negative_balance(self):
+        self.goals(meta_a1br="100", ajuste_a1br="0", meta_a2br=None)
+        self.note(kg=1000.25)
+        result = self.report()
+        self.assertEqual(Decimal(result["metas_periodo"][0]["pendente_ton"]), Decimal("-1.00025"))
+        self.assertIsNone(result["metas_periodo"][1]["pendente_ton"])
+        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("-1.00025"))
+
+    def test_pending_day_without_goals_is_not_invented_as_zero(self):
+        self.note(kg=80000)
+        result = self.report()
+        self.assertIsNone(result["total_pendente_dia"])
+        self.assertTrue(all(item["pendente_ton"] is None for item in result["metas_periodo"]))
+
     def test_report_has_three_selects_and_no_writes(self):
         statements=[]
         def capture(_c,_cur,statement,_p,_ctx,_many): statements.append(statement.strip())

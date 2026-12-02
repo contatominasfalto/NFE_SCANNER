@@ -40,31 +40,43 @@
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
     }
 
+    // Filtrar pela apresentacao evita imprimir 0 TON apos arredondar valores pequenos.
+    const visibleTon = value => value != null && formatReportDecimal(value) !== "0";
+    const visiblePercent = value => value != null && Number(value) !== 0;
+
+    function noteVolume(item) {
+        return [item.notas > 0 ? `${integer.format(item.notas)} nota(s)` : "", visibleTon(item.toneladas) ? tonsValue(item.toneladas) : ""].filter(Boolean).join(" / ");
+    }
+
+    function comparisonValues(actual, goal) {
+        const hasActual = visibleTon(actual), hasGoal = visibleTon(goal);
+        if (hasActual && hasGoal) return `${tonsValue(actual)} / ${tonsValue(goal)}`;
+        if (hasActual) return `Realizado: ${tonsValue(actual)}`;
+        if (hasGoal) return `Meta: ${tonsValue(goal)}`;
+        return "";
+    }
+
     function dailyTarget(item) {
-        const balance = item.saldo_ton == null ? "Não informado" : tonsValue(item.saldo_ton);
-        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div><div class="receiving-target-info">${targetDetails(item)}<small class="receiving-target-balance"${supplementaryStyle}><span>Realizado / Saldo</span><strong>${tonsValue(item.realizado_ton)} / ${balance}</strong></small></div></div>`;
+        if (!visibleTon(item.pendente_ton)) return "";
+        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.pendente_ton)}</span></div>${targetDetails(item)}</div>`;
     }
 
     function monthlyUnit(item) {
-        const group = item.unidade.toLowerCase(), target = item.meta;
-        let balance;
-        if (target.toneladas == null) balance = "Sem meta informada";
-        else if (target.dias_meta_negativa) balance = "Meta negativa: revisar planejamento";
-        else if (Number(item.excedente_ton) > 0) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
-        else if (Number(item.faltam_ton) === 0) balance = `Meta atingida · Faltam ${tonsValue(item.faltam_ton)}`;
-        else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
-        const percentage = item.percentual == null ? "Sem percentual" : `${formatReportDecimal(item.percentual, 2)}%`;
-        const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
+        const target = item.meta, values = comparisonValues(item.realizado_ton, target.toneladas);
+        if (!values) return "";
+        let balance = "";
+        if (target.dias_meta_negativa) balance = "Meta negativa: revisar planejamento";
+        else if (visibleTon(item.excedente_ton)) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
+        else if (visibleTon(item.faltam_ton)) balance = `Faltam ${tonsValue(item.faltam_ton)}`;
+        const percentage = visiblePercent(item.percentual) ? `${formatReportDecimal(item.percentual, 2)}%` : "";
+        const progress = percentage ? `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>` : "";
         const label = item.unidade === "A2BR" ? "A2BR (CDMA + PRU)" : item.unidade;
-        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${label}</strong><span>${values}</span></div>${balance || percentage ? `<div class="receiving-month-balance">${balance ? `<span>${esc(balance)}</span>` : ""}${percentage ? `<strong>${esc(percentage)}</strong>` : ""}</div>` : ""}${progress}${targetDetails(target)}</div>`;
     }
 
     function monthlyTotal(total) {
-        const goal = total.meta_ton == null ? "Não informado" : tonsValue(total.meta_ton);
-        const balance = total.saldo_ton == null ? "Não informado" : tonsValue(total.saldo_ton);
-        const percentage = total.percentual == null ? "Sem percentual" : `${formatReportDecimal(total.percentual, 2)}%`;
-        const hint = total.meta_ton != null && total.metas_sem_meta ? `<small class="receiving-total-hint">Meta parcial: ${total.metas_sem_meta} material sem meta. Comparação não calculada.</small>` : "";
-        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint"${supplementaryStyle}>Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"${supplementaryStyle}><span>Saldo: ${balance}</span><strong>${percentage}</strong></div><div${supplementaryStyle}>${hint}</div></div>`;
+        const values = comparisonValues(total.realizado_ton, total.meta_ton);
+        return values ? `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${values}</span></div></div>` : "";
     }
 
     function render(result) {
@@ -77,10 +89,12 @@
         $("recebimentoPreviewPeriod").textContent = `Data: ${displayDate(start)} · Bip de 00:00 a ${generatedTime}`;
         $("recebimentoTargetTitle").textContent = "Meta dia";
         $("recebimentoTargetPeriod").textContent = `Data: ${displayDate(start)}`;
-        $("recebimentoPreviewRows").innerHTML = result.previa.map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${integer.format(item.notas)} nota(s) <span class="receiving-separator">/</span> ${tonsValue(item.toneladas)}</span></div>`).join("");
-        $("recebimentoPreviewTotalValue").textContent = `${integer.format(result.total_dia.notas)} nota(s) / ${tonsValue(result.total_dia.toneladas)}`;
+        $("recebimentoPreviewRows").innerHTML = result.previa.filter(item => item.notas > 0 || visibleTon(item.toneladas)).map(item => `<div class="receiving-line"><strong>${marker(item.grupo)}${groupNames[item.grupo]}</strong><span>${noteVolume(item)}</span></div>`).join("");
+        $("recebimentoPreviewTotalValue").textContent = noteVolume(result.total_dia);
+        $("recebimentoPreviewTotal").style.display = noteVolume(result.total_dia) ? "" : "none";
         $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(dailyTarget).join("");
-        $("recebimentoTargetTotalValue").textContent = result.total_meta_dia == null ? "Não informado" : tonsValue(result.total_meta_dia);
+        $("recebimentoTargetTotalValue").textContent = visibleTon(result.total_pendente_dia) ? tonsValue(result.total_pendente_dia) : "";
+        $("recebimentoTargetTotal").style.display = visibleTon(result.total_pendente_dia) ? "" : "none";
         const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;
         $("recebimentoTargetTotalHint").textContent = result.total_meta_dia != null && missingGoals ? `Total parcial: ${missingGoals} material sem meta.` : "";
         $("recebimentoTargetTotalHint").style.display = showSupplementaryFields ? "" : "none";

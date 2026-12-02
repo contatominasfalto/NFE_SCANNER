@@ -181,8 +181,11 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
             "realizado_ton": round_ton(actual),
             # Saldo de desempenho: positivo acima da meta, negativo abaixo.
             "saldo_ton": round_ton(actual - goal) if goal is not None else None,
+            # Volume pendente diario: meta efetiva menos realizado do material.
+            "pendente_ton": round_ton(goal - actual) if goal is not None else None,
         })
     informed_goals = [target["toneladas"] for target in targets if target["toneladas"] is not None]
+    pending_values = [target["pendente_ton"] for target in daily_targets if target["pendente_ton"] is not None]
     monthly_preview, monthly_unknown = grouped_totals(aggregate_notes(db, filters, month_start))
     monthly_realized = material_totals(monthly_preview)
     monthly_targets = [monthly_meta(days, month_start, unit) for unit in ("A1BR", "A2BR")]
@@ -201,6 +204,7 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         "total_dia": total_day,
         "metas_periodo": daily_targets,
         "total_meta_dia": round_ton(sum(informed_goals, ZERO)) if informed_goals else None,
+        "total_pendente_dia": round_ton(sum(pending_values, ZERO)) if pending_values else None,
         "meses": months, "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
     }
