@@ -229,3 +229,32 @@ quadros completos, totais, avisos e referencia. Botoes, status da copia e criter
 continuam fora do PNG. O clone recebe o formato compacto mesmo quando a tela
 esta maximizada ou em celular; a visualizacao aberta nao muda durante a copia.
 Sem alteracao de calculos, consultas, dados ou permissoes.
+
+### Cadastro em toneladas (02/12/2026)
+
+Substitui a entrada em kg descrita anteriormente: Expedição e Recebimento,
+incluindo ajustes, edição e totais, passam a trabalhar diretamente em TON.
+Digitar 80 envia 80.000 TON; 37,130 ou 37.130 envia 37.130 TON. A vírgula é
+decimal; pontos de milhar só são aceitos junto da vírgula (1.234,567 TON).
+Valores com mais de três casas são rejeitados, sem arredondamento silencioso.
+Somas usam inteiros de milésimos de TON (BigInt), inclusive ajustes negativos.
+
+API, banco, auditoria e views Power BI já usam TON e não recebem mudança de
+escala. Metas antigas de 80 TON continuam sendo 80 TON ao abrir e salvar.
+Notas permanecem em kg e são divididas por 1000 uma única vez no relatório;
+metas em TON não são divididas novamente. Nenhuma migração ou atualização de
+dados existentes. O rótulo Volume Pendente continua mostrando a soma das metas
+diárias, conforme mudança apenas de nomenclatura solicitada anteriormente.
+
+### Duas casas decimais na apresentação (02/12/2026)
+
+Substitui a formatação anterior de três casas: cadastro e totais de Recebimento
+e Expedição usam xx.xxx,xx TON. Digitar 80000 mostra 80.000,00 TON após Tab.
+Entradas novas aceitam até duas casas; mais casas exigem correção explícita.
+No relatório WhatsApp, pesos usam até duas casas sem zeros finais: 80.000 TON,
+70,18 TON e 35,9 TON. Arredondamento decimal HALF_UP somente na apresentação;
+somas, saldos, percentuais e respostas da API mantêm a precisão anterior.
+Por isso, somar valores visuais arredondados pode diferir em 0,01 do total,
+que é arredondado apenas após a soma exata. Percentuais mantêm duas casas.
+Metas antigas com terceira casa mantêm o valor original quando o campo não
+é alterado, inclusive ao salvar outros campos. Nenhuma migração ou reescala.

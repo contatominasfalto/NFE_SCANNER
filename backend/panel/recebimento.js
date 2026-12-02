@@ -1,6 +1,9 @@
 /* Acompanhamento somente de leitura; calculos e consultas ficam no backend. */
 (() => {
     const groupNames = { a1br: "A1BR", a2br: "A2BR", a2br_pru: "A2BR PRU" };
+    // Reativar como true para voltar a exibir os campos auxiliares ocultados a pedido.
+    const showSupplementaryFields = false;
+    const supplementaryStyle = showSupplementaryFields ? "" : ' style="display:none"';
     const integer = new Intl.NumberFormat("pt-BR");
     let controller = null, requestId = 0, busy = false, ready = false;
     const dialog = $("recebimentoReportDialog");
@@ -32,14 +35,14 @@
     function targetDetails(target) {
         const details = [];
         if (target.dias_com_ajuste) details.push(`${target.dias_com_ajuste} dia(s) com ajuste`);
-        if (target.dias_sem_meta) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
+        if (target.dias_sem_meta && showSupplementaryFields) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
         if (target.dias_meta_negativa) details.push("Meta negativa: revisar planejamento");
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
     }
 
     function dailyTarget(item) {
         const balance = item.saldo_ton == null ? "Não informado" : tonsValue(item.saldo_ton);
-        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div><div class="receiving-target-info">${targetDetails(item)}<small class="receiving-target-balance"><span>Realizado / Saldo</span><strong>${tonsValue(item.realizado_ton)} / ${balance}</strong></small></div></div>`;
+        return `<div class="receiving-target-row"><div class="receiving-line"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong><span>${tonsValue(item.toneladas)}</span></div><div class="receiving-target-info">${targetDetails(item)}<small class="receiving-target-balance"${supplementaryStyle}><span>Realizado / Saldo</span><strong>${tonsValue(item.realizado_ton)} / ${balance}</strong></small></div></div>`;
     }
 
     function monthlyUnit(item) {
@@ -61,7 +64,7 @@
         const balance = total.saldo_ton == null ? "Não informado" : tonsValue(total.saldo_ton);
         const percentage = total.percentual == null ? "Sem percentual" : `${formatReportDecimal(total.percentual, 2)}%`;
         const hint = total.meta_ton != null && total.metas_sem_meta ? `<small class="receiving-total-hint">Meta parcial: ${total.metas_sem_meta} material sem meta. Comparação não calculada.</small>` : "";
-        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint">Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"><span>Saldo: ${balance}</span><strong>${percentage}</strong></div>${hint}</div>`;
+        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint"${supplementaryStyle}>Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"${supplementaryStyle}><span>Saldo: ${balance}</span><strong>${percentage}</strong></div><div${supplementaryStyle}>${hint}</div></div>`;
     }
 
     function render(result) {
@@ -80,6 +83,7 @@
         $("recebimentoTargetTotalValue").textContent = result.total_meta_dia == null ? "Não informado" : tonsValue(result.total_meta_dia);
         const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;
         $("recebimentoTargetTotalHint").textContent = result.total_meta_dia != null && missingGoals ? `Total parcial: ${missingGoals} material sem meta.` : "";
+        $("recebimentoTargetTotalHint").style.display = showSupplementaryFields ? "" : "none";
         $("recebimentoTargetTotalHint").hidden = !$("recebimentoTargetTotalHint").textContent;
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });

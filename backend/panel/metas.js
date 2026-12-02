@@ -1,4 +1,4 @@
-/* Planejamento independente de notas e relatórios. Entrada em kg; API e armazenamento em toneladas. */
+/* Planejamento independente de notas e relatórios. Entrada, API e armazenamento em toneladas. */
 (() => {
     const state = { tipo: "expedicao", saved: [], record: null, draft: null, editing: false, dirty: false, busy: false };
     const fields = ["meta_a1br", "meta_a2br", "ajuste_a1br", "ajuste_a2br"];
@@ -11,23 +11,21 @@
     const dayLabel = value => value.split("-").reverse().join("/");
     const clone = value => JSON.parse(JSON.stringify(value));
 
-    // Entrada em kg; converte uma unica vez para TON, sem ponto flutuante.
-    function parseQuantityKg(value, allowNegative = false) {
+    // Entrada em TON; normaliza casas decimais sem mudar escala ou usar ponto flutuante.
+    function parseQuantityTon(value, allowNegative = false) {
         let text = String(value ?? "").trim();
         if (!text) return null;
         if (text.includes(",")) {
-            if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,3}$/.test(text)) throw new Error("Informe kg inteiros, sem separador de milhar (ex.: 37130).");
+            if (!/^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$/.test(text)) throw new Error("Informe toneladas com duas casas decimais (ex.: 80000 ou 37,13).");
             text = text.replaceAll(".", "").replace(",", ".");
         }
-        if (!/^-?\d+(?:\.\d{1,3})?$/.test(text)) throw new Error("Informe a quantidade em kg, como no painel (ex.: 37130).");
+        if (!/^-?\d+(?:\.\d{1,2})?$/.test(text)) throw new Error("Informe toneladas com duas casas decimais (ex.: 80000 ou 37,13).");
         const negative = text.startsWith("-");
         const [whole, fraction = ""] = text.replace(/^-/, "").split(".");
         let milli = BigInt(whole) * 1000n + BigInt(fraction.padEnd(3, "0"));
         if (negative) milli = -milli;
         if (!allowNegative && milli < 0n) throw new Error("A meta não pode ser negativa.");
-        if (milli % 1000n !== 0n) throw new Error("Informe kg inteiros: a precisão das metas é de 1 kg (0,001 TON).");
-        milli /= 1000n;
-        if (milli > 999999999999999n || milli < -999999999999999n) throw new Error("O valor máximo é 999999999999999 kg.");
+        if (milli > 999999999999999n || milli < -999999999999999n) throw new Error("O valor máximo é 999999999999,999 TON.");
         const abs = milli < 0n ? -milli : milli;
         return `${milli < 0n ? "-" : ""}${abs / 1000n}.${String(abs % 1000n).padStart(3, "0")}`;
     }
@@ -39,9 +37,17 @@
         return text.startsWith("-") ? -result : result;
     }
 
-    // Milesimos de TON correspondem exatamente a kg; sem separador de milhar.
-    function formatKg(value) {
-        return value.toString();
+    // Arredonda somente a exibicao; calculos e valores antigos mantem a precisao.
+    function formatTon(value) {
+        const abs = value < 0n ? -value : value;
+        const cents = (abs + 5n) / 10n;
+        return `${value < 0n && cents ? "-" : ""}${new Intl.NumberFormat("pt-BR").format(cents / 100n)},${String(cents % 100n).padStart(2, "0")}`;
+    }
+
+    function inputTon(input) {
+        // Exibir duas casas nao deve regravar valores legados arredondados.
+        if (input.value === input.dataset.originalDisplay) return input.dataset.originalTon || null;
+        return parseQuantityTon(input.value, input.dataset.metaField.startsWith("ajuste"));
     }
 
     function message(text = "", error = false) {
@@ -99,7 +105,7 @@
         for (const input of $("metasTableBody").querySelectorAll("[data-meta-field]")) {
             try {
                 const field = input.dataset.metaField;
-                const value = parseQuantityKg(input.value, field.startsWith("ajuste"));
+                const value = inputTon(input);
                 input.setAttribute("aria-invalid", "false");
                 totals[field] += milliTon(value);
             } catch {
@@ -107,9 +113,9 @@
                 valid = false;
             }
         }
-        for (const field of activeFields()) $("metasTotal_" + field).textContent = valid ? formatKg(totals[field]) : "Valor inválido";
-        $("metasTotalGeral").textContent = valid ? formatKg(totals.meta_a1br + totals.meta_a2br) : "—";
-        if (state.tipo === "recebimento") $("metasAjusteGeral").textContent = valid ? formatKg(totals.ajuste_a1br + totals.ajuste_a2br) : "—";
+        for (const field of activeFields()) $("metasTotal_" + field).textContent = valid ? formatTon(totals[field]) : "Valor inválido";
+        $("metasTotalGeral").textContent = valid ? formatTon(totals.meta_a1br + totals.meta_a2br) : "—";
+        if (state.tipo === "recebimento") $("metasAjusteGeral").textContent = valid ? formatTon(totals.ajuste_a1br + totals.ajuste_a2br) : "—";
         showActions();
     }
 
@@ -124,15 +130,15 @@
             return;
         }
         const { ano, mes, dias } = state.draft;
-        $("metasCaption").textContent = `${title()} · ${periodLabel({ ano, mes })} · quantidades em kg`;
+        $("metasCaption").textContent = `${title()} · ${periodLabel({ ano, mes })} · quantidades em TON`;
         $("metasStatus").textContent = state.record
             ? `${periodLabel(state.record)} · Último salvamento: ${date(state.record.atualizado_em)} por ${state.record.atualizado_por}`
             : `${periodLabel({ ano, mes })} · Novo planejamento, ainda não salvo`;
         const receiving = state.tipo === "recebimento";
-        $("metasHelp").textContent = `Quantidades em kg, como na coluna Quantidade do painel (ex.: 37130 kg = 37,130 TON). Use kg inteiros. A conversão para toneladas é automática ao salvar. Campos vazios representam dias sem meta.${receiving ? " Os ajustes podem ser positivos ou negativos e possuem total separado." : ""}${canWrite() ? "" : " Seu acesso permite somente consulta."}`;
-        $("metasTableHead").innerHTML = `<tr><th rowspan="2" scope="col">Data</th><th colspan="2" scope="colgroup">Meta ${title()} (kg)</th>${receiving ? '<th colspan="2" scope="colgroup">Ajuste Recebimento (kg)</th>' : ""}${state.editing ? '<th rowspan="2" scope="col">Ações</th>' : ""}</tr><tr>${activeFields().map(field => `<th scope="col">${field.endsWith("a1br") ? "A1BR" : "A2BR"}</th>`).join("")}</tr>`;
-        $("metasTableBody").innerHTML = dias.map((day, index) => `<tr><th scope="row">${dayLabel(day.data)}</th>${activeFields().map(field => `<td><input type="text" inputmode="decimal" autocomplete="off" data-meta-field="${field}" data-meta-day="${index}" aria-label="${labels[field]} em kg em ${dayLabel(day.data)}" placeholder="—" value="${day[field] == null ? "" : esc(formatKg(milliTon(day[field])))}" ${state.editing ? "" : "disabled"}></td>`).join("")}${state.editing ? `<td><button class="secondary metas-clear" type="button" data-clear-day="${index}" aria-label="Limpar valores de ${dayLabel(day.data)}">Limpar dia</button></td>` : ""}</tr>`).join("");
-        $("metasTableFoot").innerHTML = `<tr><th scope="row">Total (kg)</th>${activeFields().map(field => `<td id="metasTotal_${field}"></td>`).join("")}${state.editing ? "<td></td>" : ""}</tr><tr><th scope="row">Total geral (kg)</th><td colspan="2" id="metasTotalGeral"></td>${receiving ? '<td colspan="2" id="metasAjusteGeral"></td>' : ""}${state.editing ? "<td></td>" : ""}</tr>`;
+        $("metasHelp").textContent = `Valores em toneladas (TON), com duas casas decimais. Ex.: 80000 = 80.000,00 TON (80 mil toneladas); 37,13 = 37,13 TON. Use vírgula decimal. Campos vazios representam dias sem meta.${receiving ? " Os ajustes podem ser positivos ou negativos e possuem total separado." : ""}${canWrite() ? "" : " Seu acesso permite somente consulta."}`;
+        $("metasTableHead").innerHTML = `<tr><th rowspan="2" scope="col">Data</th><th colspan="2" scope="colgroup">Meta ${title()} (TON)</th>${receiving ? '<th colspan="2" scope="colgroup">Ajuste Recebimento (TON)</th>' : ""}${state.editing ? '<th rowspan="2" scope="col">Ações</th>' : ""}</tr><tr>${activeFields().map(field => `<th scope="col">${field.endsWith("a1br") ? "A1BR" : "A2BR"}</th>`).join("")}</tr>`;
+        $("metasTableBody").innerHTML = dias.map((day, index) => `<tr><th scope="row">${dayLabel(day.data)}</th>${activeFields().map(field => `<td><input type="text" inputmode="decimal" autocomplete="off" data-meta-field="${field}" data-meta-day="${index}" data-original-ton="${day[field] == null ? "" : esc(day[field])}" data-original-display="${day[field] == null ? "" : esc(formatTon(milliTon(day[field])))}" aria-label="${labels[field]} em TON em ${dayLabel(day.data)}" placeholder="—" value="${day[field] == null ? "" : esc(formatTon(milliTon(day[field])))}" ${state.editing ? "" : "disabled"}></td>`).join("")}${state.editing ? `<td><button class="secondary metas-clear" type="button" data-clear-day="${index}" aria-label="Limpar valores de ${dayLabel(day.data)}">Limpar dia</button></td>` : ""}</tr>`).join("");
+        $("metasTableFoot").innerHTML = `<tr><th scope="row">Total (TON)</th>${activeFields().map(field => `<td id="metasTotal_${field}"></td>`).join("")}${state.editing ? "<td></td>" : ""}</tr><tr><th scope="row">Total geral (TON)</th><td colspan="2" id="metasTotalGeral"></td>${receiving ? '<td colspan="2" id="metasAjusteGeral"></td>' : ""}${state.editing ? "<td></td>" : ""}</tr>`;
         updateTotals();
     }
 
@@ -205,7 +211,7 @@
         message();
         const dias = state.draft.dias.map(day => ({ ...day }));
         for (const input of $("metasTableBody").querySelectorAll("[data-meta-field]")) {
-            try { dias[Number(input.dataset.metaDay)][input.dataset.metaField] = parseQuantityKg(input.value, input.dataset.metaField.startsWith("ajuste")); }
+            try { dias[Number(input.dataset.metaDay)][input.dataset.metaField] = inputTon(input); }
             catch (error) { message(`${input.getAttribute("aria-label")}: ${error.message}`, true); input.focus(); return; }
         }
         const payload = { ano: state.draft.ano, mes: state.draft.mes, dias };
@@ -286,7 +292,7 @@
     $("metasTableBody").addEventListener("focusout", event => {
         const input = event.target;
         if (!input.matches("[data-meta-field]") || !state.editing) return;
-        try { const value = parseQuantityKg(input.value, input.dataset.metaField.startsWith("ajuste")); input.value = value === null ? "" : formatKg(milliTon(value)); } catch { /* Mantém o valor para correção. */ }
+        try { const value = inputTon(input); input.value = value === null ? "" : formatTon(milliTon(value)); input.dataset.originalTon = value ?? ""; input.dataset.originalDisplay = input.value; } catch { /* Mantém o valor para correção. */ }
     });
     $("metasTableBody").addEventListener("click", event => {
         const button = event.target.closest("[data-clear-day]");
