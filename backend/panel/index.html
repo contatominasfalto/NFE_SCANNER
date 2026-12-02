@@ -434,7 +434,8 @@
           <section class="receiving-card receiving-month-card"><h3>Acompanhamento mês</h3><div id="recebimentoMonthlyRows"></div></section>
         </div>
         <div id="recebimentoWarnings" class="receiving-warnings" role="status"></div>
-        <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
+        <!-- Oculto a pedido; remover hidden/style para reativar os criterios. -->
+        <details class="receiving-criteria" hidden style="display:none"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU em todos os locais. A2BR = AREIA 2 DE BRUCUTU em CDMA. A2BR PRU = AREIA 2 DE BRUCUTU em PRU.</li>
           <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
           <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas efetivas do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
