@@ -204,8 +204,8 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(result["metas_periodo"][1]["toneladas"]), Decimal("0"))
         self.assertEqual(result["metas_periodo"][0]["dias_com_ajuste"], 1)
         monthly = result["meses"][0]["unidades"]
-        self.assertEqual(Decimal(monthly[0]["meta"]["toneladas"]), Decimal("12.125"))
-        self.assertEqual(Decimal(monthly[1]["meta"]["toneladas"]), Decimal("0"))
+        self.assertEqual(Decimal(monthly[0]["meta"]["toneladas"]), Decimal("10"))
+        self.assertEqual(Decimal(monthly[1]["meta"]["toneladas"]), Decimal("20"))
 
     def test_original_is_used_when_adjustment_is_blank(self):
         self.goals(meta_a1br="4.250", meta_a2br="3.125")
@@ -226,13 +226,14 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("0"))
         self.assertIsNone(item["percentual"])
 
-    def test_negative_effective_goal_is_shown_without_misleading_comparison(self):
+    def test_negative_adjustment_is_daily_only_and_does_not_change_monthly_goal(self):
         self.goals(meta_a1br="10", ajuste_a1br="-1")
         item = self.report()["meses"][0]["unidades"][0]
-        self.assertEqual(item["meta"]["dias_meta_negativa"], 1)
-        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("-1"))
-        self.assertIsNone(item["percentual"])
-        self.assertIsNone(item["excedente_ton"])
+        self.assertEqual(item["meta"]["dias_meta_negativa"], 0)
+        self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("10"))
+        self.assertEqual(Decimal(item["percentual"]), 0)
+        self.assertEqual(Decimal(item["excedente_ton"]), 0)
+        self.assertEqual(Decimal(self.report()["metas_periodo"][0]["toneladas"]), -1)
 
     def test_all_notes_are_aggregated_without_ui_pagination_limit(self):
         with self.sessions() as db:
@@ -374,7 +375,7 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(month["total"]["realizado_ton"]), Decimal("107.11025"))
         self.assertEqual(Decimal(month["unidades"][1]["realizado_ton"]), Decimal("106.110"))
 
-    def test_monthly_goal_sums_complete_month_and_effective_adjustments(self):
+    def test_monthly_goal_sums_complete_month_original_columns_ignoring_adjustments(self):
         self.goals(meta_a1br="5", meta_a2br="10")
         with self.sessions() as db:
             for day in db.query(model_module.MetaDia).all():
@@ -387,14 +388,39 @@ class RecebimentoReportTests(unittest.TestCase):
         self.note(kg=5000)
         result = self.report()
         self.assertEqual(Decimal(result["total_meta_dia"]), 15)
-        self.assertEqual(Decimal(result["meses"][0]["total"]["meta_ton"]), 24)
-        self.assertEqual(Decimal(result["meses"][0]["total"]["saldo_ton"]), -19)
-        self.assertEqual(Decimal(result["meses"][0]["total"]["percentual"]), Decimal("20.83"))
+        self.assertEqual(Decimal(result["meses"][0]["total"]["meta_ton"]), 220)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["saldo_ton"]), -215)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["percentual"]), Decimal("2.27"))
         a1, a2 = result["meses"][0]["unidades"]
-        self.assertEqual(Decimal(a1["meta"]["toneladas"]), 10)
-        self.assertEqual(Decimal(a2["meta"]["toneladas"]), 14)
+        self.assertEqual(Decimal(a1["meta"]["toneladas"]), 107)
+        self.assertEqual(Decimal(a2["meta"]["toneladas"]), 113)
         self.assertEqual(a1["meta"]["dias_sem_meta"], 27)
-        self.assertEqual(a2["meta"]["dias_com_ajuste"], 1)
+        self.assertEqual(a2["meta"]["dias_com_ajuste"], 0)
+
+    def test_monthly_percentages_and_remaining_use_original_goals_daily_uses_adjusted(self):
+        self.goals(meta_a1br="100", meta_a2br="200", ajuste_a1br="5", ajuste_a2br="30")
+        self.note(kg=20000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=10000)
+        report = self.report()
+        a1, a2 = report["meses"][0]["unidades"]
+        self.assertEqual(Decimal(a1["percentual"]), 20)
+        self.assertEqual(Decimal(a2["percentual"]), 5)
+        self.assertEqual(Decimal(a1["faltam_ton"]), 80)
+        self.assertEqual(Decimal(a2["faltam_ton"]), 190)
+        self.assertEqual(Decimal(report["meses"][0]["total"]["meta_ton"]), 300)
+        self.assertEqual(Decimal(report["meses"][0]["total"]["percentual"]), 10)
+        self.assertEqual([Decimal(i["pendente_ton"]) for i in report["metas_periodo"]], [-15, 20])
+
+    def test_monthly_does_not_fall_back_to_adjustment_when_original_is_missing(self):
+        self.goals(meta_a1br=None, ajuste_a1br="5", meta_a2br="0", ajuste_a2br="100")
+        self.note(kg=1000)
+        report = self.report()
+        a1, a2 = report["meses"][0]["unidades"]
+        self.assertIsNone(a1["meta"]["toneladas"])
+        self.assertIsNone(a1["percentual"])
+        self.assertEqual(Decimal(a2["meta"]["toneladas"]), 0)
+        self.assertIsNone(a2["percentual"])
+        self.assertEqual(Decimal(report["metas_periodo"][0]["pendente_ton"]), 4)
 
     def test_monthly_rollover_uses_local_sao_paulo_month(self):
         self.note(kg=2000, bip="2026-11-30T23:59:00")

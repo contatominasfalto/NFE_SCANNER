@@ -91,8 +91,8 @@ def effective_meta(day, unit):
     return (adjusted, True) if adjusted is not None else (getattr(day, "meta_" + suffix), False)
 
 
-def daily_meta(day, unit):
-    value, adjusted = effective_meta(day, unit)
+def daily_meta(day, unit, use_adjustment=True):
+    value, adjusted = effective_meta(day, unit) if use_adjustment else (getattr(day, "meta_" + unit.lower(), None), False)
     informed = value is not None
     return {
         "unidade": unit, "toneladas": value,
@@ -103,7 +103,8 @@ def daily_meta(day, unit):
 
 
 def monthly_meta(days, start, unit):
-    targets = [daily_meta(days.get(start + timedelta(days=offset)), unit)
+    # Mensal usa exclusivamente Meta Recebimento; ajustes sao referencia diaria.
+    targets = [daily_meta(days.get(start + timedelta(days=offset)), unit, use_adjustment=False)
                for offset in range(monthrange(start.year, start.month)[1])]
     informed = [item["toneladas"] for item in targets if item["toneladas"] is not None]
     return {

@@ -278,3 +278,14 @@ a contagem positiva, sem imprimir 0 TON. No mensal, realizado sem meta aparece
 sozinho, e meta sem realizado tambem, identificados pelo rotulo. Percentual
 nulo/zero e faltante zero nao aparecem. Todos os filtros de visibilidade sao
 apenas apresentacao; calculos da API preservam precisao integral e dados.
+
+### Referência mensal: somente Meta Recebimento (02/12/2026)
+
+No Acompanhamento mês, somar exclusivamente meta_a1br e meta_a2br do mês
+completo, separadamente por material. Não usar ajuste_a1br/ajuste_a2br, mesmo
+quando a meta original estiver vazia ou zero. Total mensal, faltante, excedente
+e percentual usam essa referência original. Ajuste negativo não invalida a
+meta mensal original; metadados mensais não contabilizam ajustes aplicados.
+Meta dia mantém ajuste preenchido como referência, ou meta original quando
+vazio, menos realizado diário. Prévia, conversão kg/TON, período por Bip,
+visibilidade e dados cadastrados permanecem preservados. Sem migração.

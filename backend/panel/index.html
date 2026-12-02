@@ -437,8 +437,8 @@
         <!-- Oculto a pedido; remover hidden/style para reativar os criterios. -->
         <details class="receiving-criteria" hidden style="display:none"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU em todos os locais. A2BR = AREIA 2 DE BRUCUTU em CDMA. A2BR PRU = AREIA 2 DE BRUCUTU em PRU.</li>
-          <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
-          <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas efetivas do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
+          <li>Na Meta dia, a referência é Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado. No Acompanhamento mês, a referência é somente a soma das colunas Meta Recebimento A1BR e A2BR, sem aplicar ajustes.</li>
+          <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas originais de Recebimento do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
           <li>Na prévia, A2BR separa CDMA e PRU. Na comparação com a meta A2BR, o realizado soma CDMA e PRU. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
           <li>As metas de Recebimento e Expedição são cadastradas em toneladas, com duas casas decimais: 80000 é exibido como 80.000,00 TON. Metas já cadastradas preservam seus valores.</li>
           <li>No quadro Meta dia, cada material mostra a meta efetiva do dia menos o realizado diario por Bip, em TON. A2BR soma CDMA + PRU. Volume Pendente soma os saldos diarios dos materiais com meta informada. Resultado negativo indica que o realizado superou a meta. Valores zerados e nao informados ficam ocultos nos tres quadros, sem alterar os calculos.</li>
