@@ -32,10 +32,10 @@
 
     }
 
-    function targetDetails(target, monthly = false) {
+    function targetDetails(target) {
         const details = [];
         if (target.dias_com_ajuste) details.push(`${target.dias_com_ajuste} dia(s) com ajuste`);
-        if (target.dias_sem_meta && (!monthly || showSupplementaryFields)) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
+        if (target.dias_sem_meta && showSupplementaryFields) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
         if (target.dias_meta_negativa) details.push("Meta negativa: revisar planejamento");
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
     }
@@ -56,7 +56,7 @@
         const percentage = item.percentual == null ? "Sem percentual" : `${formatReportDecimal(item.percentual, 2)}%`;
         const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
         const label = item.unidade === "A2BR" ? "A2BR (CDMA + PRU)" : item.unidade;
-        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target, true)}</div>`;
+        return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
     }
 
     function monthlyTotal(total) {
@@ -64,7 +64,7 @@
         const balance = total.saldo_ton == null ? "Não informado" : tonsValue(total.saldo_ton);
         const percentage = total.percentual == null ? "Sem percentual" : `${formatReportDecimal(total.percentual, 2)}%`;
         const hint = total.meta_ton != null && total.metas_sem_meta ? `<small class="receiving-total-hint">Meta parcial: ${total.metas_sem_meta} material sem meta. Comparação não calculada.</small>` : "";
-        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint"${supplementaryStyle}>Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"><span>Saldo: ${balance}</span><strong>${percentage}</strong></div>${hint}</div>`;
+        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint"${supplementaryStyle}>Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"${supplementaryStyle}><span>Saldo: ${balance}</span><strong>${percentage}</strong></div><div${supplementaryStyle}>${hint}</div></div>`;
     }
 
     function render(result) {
