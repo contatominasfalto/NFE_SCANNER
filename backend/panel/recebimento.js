@@ -65,7 +65,7 @@
     }
 
     function render(result) {
-        const start = result.meses[0].realizado_inicio;
+        const start = result.gerado_em.slice(0, 10);
         const basis = "Bip";
         const updated = new Date(result.gerado_em);
         const generatedTime = updated.toLocaleTimeString("pt-BR", {
@@ -83,7 +83,7 @@
         $("recebimentoTargetTotalHint").hidden = !$("recebimentoTargetTotalHint").textContent;
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}${monthlyTotal(month.total)}</section>`;
+            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado por ${basis} de ${displayDate(month.realizado_inicio)} a ${displayDate(month.realizado_fim)} às ${generatedTime} · meta do mês completo</p>${month.unidades.map(monthlyUnit).join("")}${monthlyTotal(month.total)}</section>`;
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");

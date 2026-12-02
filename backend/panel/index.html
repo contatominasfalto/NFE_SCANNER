@@ -437,7 +437,7 @@
         <details class="receiving-criteria"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU em todos os locais. A2BR = AREIA 2 DE BRUCUTU em CDMA. A2BR PRU = AREIA 2 DE BRUCUTU em PRU.</li>
           <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
-          <li>Realizado por Bip do início do dia até o clique, comparado à meta desse dia. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
+          <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas efetivas do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
           <li>Na prévia, A2BR separa CDMA e PRU. Na comparação com a meta A2BR, o realizado soma CDMA e PRU. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
           <li>No quadro Meta dia, o realizado de A2BR soma CDMA + PRU. Saldo = realizado do dia menos meta do dia: positivo acima da meta, zero na meta e negativo abaixo. Sem meta, o saldo não é informado. O total de metas soma as metas efetivas informadas de A1BR e A2BR, sem duplicar ajustes.</li>
           <li>Os pesos são calculados com precisão decimal: 1 TON = 1.000 kg. Frações de kg são preservadas; a exibição usa casas adicionais quando necessário. O percentual total usa realizado total dividido pela meta total, sem média de percentuais.</li>
@@ -493,6 +493,6 @@
   <script src="/painel-assets/metas.js?v=20261130-05"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
   <script src="/painel-assets/decimal_format.js?v=20261202-01"></script>
-  <script src="/painel-assets/recebimento.js?v=20261202-01"></script>
+  <script src="/painel-assets/recebimento.js?v=20261202-02"></script>
 </body>
 </html>

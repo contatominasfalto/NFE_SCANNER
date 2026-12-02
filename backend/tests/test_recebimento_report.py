@@ -34,7 +34,8 @@ class RecebimentoReportTests(unittest.TestCase):
             db.commit()
 
     def goals(self, year=2026, month=11, **values):
-        rows = [{"data": date(year, month, day).isoformat(), **values} for day in range(1, monthrange(year, month)[1] + 1)]
+        # Uma meta isolada no dia da referencia; demais dias sem planejamento.
+        rows = [{"data": date(year, month, day).isoformat(), **(values if day == 28 else {})} for day in range(1, monthrange(year, month)[1] + 1)]
         response = self.client.post("/metas/recebimento/", json={"ano": year, "mes": month, "dias": rows}, headers=self.headers)
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
@@ -219,7 +220,7 @@ class RecebimentoReportTests(unittest.TestCase):
         item = result["meses"][0]["unidades"][0]
         self.assertIsNone(item["percentual"])
         self.assertIsNone(item["faltam_ton"])
-        self.assertEqual(item["meta"]["dias_sem_meta"], 1)
+        self.assertEqual(item["meta"]["dias_sem_meta"], 30)
         self.goals(meta_a1br="0")
         item = self.report()["meses"][0]["unidades"][0]
         self.assertEqual(Decimal(item["meta"]["toneladas"]), Decimal("0"))
@@ -294,7 +295,7 @@ class RecebimentoReportTests(unittest.TestCase):
         self.note(bip="2026-11-27T23:59:00")
         self.note(bip="2026-11-28T00:00:00")
         result = self.report({"referencia_em": "2026-11-28T02:59:30Z"})
-        self.assertEqual(result["meses"][0]["realizado_inicio"], "2026-11-27")
+        self.assertEqual(result["meses"][0]["realizado_inicio"], "2026-11-01")
         self.assertEqual(result["previa"][0]["notas"], 1)
 
     def test_manual_dates_and_naive_timestamps_are_rejected(self):
@@ -307,15 +308,15 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(result.status_code,200)
         stamp=datetime.fromisoformat(result.json()["gerado_em"])
         self.assertIsNotNone(stamp.tzinfo)
-        self.assertEqual(result.json()["meses"][0]["realizado_inicio"], stamp.date().isoformat())
+        self.assertEqual(result.json()["meses"][0]["realizado_inicio"], stamp.date().replace(day=1).isoformat())
 
-    def test_daily_goal_and_realized_match_100_percent_without_other_days(self):
+    def test_monthly_includes_previous_days_while_daily_remains_separate(self):
         self.goals(meta_a1br="1.250",meta_a2br="2.750")
         self.note(kg=1250)
         self.note(product="AREIA 2 DE BRUCUTU",local="PRU",kg=2750)
         self.note(kg=9000,bip="2026-11-27T12:00:00")
         for item in self.report()["meses"][0]["unidades"]:
-            self.assertEqual(Decimal(item["percentual"]),100)
+            self.assertEqual(Decimal(item["realizado_ton"]), Decimal("10.250") if item["unidade"] == "A1BR" else Decimal("2.750"))
             self.assertEqual(Decimal(item["faltam_ton"]),0)
             self.assertEqual(item["meta"]["dias_informados"],1)
 
@@ -352,13 +353,66 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertIsNone(total["saldo_ton"])
         self.assertIsNone(total["percentual"])
 
-    def test_report_has_two_selects_and_no_writes(self):
+    def test_december_month_includes_yesterday_but_not_previous_month_or_future(self):
+        for product, local, kg, stamp in [
+            ("AREIA 2 DE BRUCUTU", "CDMA", 35930, "2026-12-01T10:00:00"),
+            ("AREIA 2 DE BRUCUTU", "PRU", 35010, "2026-12-01T11:00:00"),
+            ("AREIA 2 DE BRUCUTU", "PRU", 35170, "2026-12-01T12:00:00"),
+            ("AREIA 1 DE BRUCUTU", "CDMA", 1000.25, "2026-12-02T12:00:00"),
+            ("AREIA 1 DE BRUCUTU", "CDMA", 9000, "2026-11-30T23:59:59"),
+            ("AREIA 1 DE BRUCUTU", "CDMA", 9000, "2026-12-02T12:00:00.000001"),
+            ("AREIA 1 DE BRUCUTU", "CDMA", 9000, "2026-12-03T00:00:00"),
+        ]:
+            self.note(product=product, local=local, kg=kg, bip=stamp, emission="2026-10-01T00:00:00")
+        result = self.report({"referencia_em": "2026-12-02T15:00:00Z"})
+        self.assertEqual(result["total_dia"]["notas"], 1)
+        self.assertEqual(Decimal(result["total_dia"]["toneladas"]), Decimal("1.00025"))
+        month = result["meses"][0]
+        self.assertEqual(month["realizado_inicio"], "2026-12-01")
+        self.assertEqual(month["realizado_fim"], "2026-12-02")
+        self.assertEqual(month["total"]["notas"], 4)
+        self.assertEqual(Decimal(month["total"]["realizado_ton"]), Decimal("107.11025"))
+        self.assertEqual(Decimal(month["unidades"][1]["realizado_ton"]), Decimal("106.110"))
+
+    def test_monthly_goal_sums_complete_month_and_effective_adjustments(self):
+        self.goals(meta_a1br="5", meta_a2br="10")
+        with self.sessions() as db:
+            for day in db.query(model_module.MetaDia).all():
+                if day.data.day == 1:
+                    day.meta_a1br, day.ajuste_a1br = Decimal("99"), Decimal("2")
+                    day.meta_a2br, day.ajuste_a2br = Decimal("99"), Decimal("0")
+                if day.data.day == 30:
+                    day.meta_a1br, day.meta_a2br = Decimal("3"), Decimal("4")
+            db.commit()
+        self.note(kg=5000)
+        result = self.report()
+        self.assertEqual(Decimal(result["total_meta_dia"]), 15)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["meta_ton"]), 24)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["saldo_ton"]), -19)
+        self.assertEqual(Decimal(result["meses"][0]["total"]["percentual"]), Decimal("20.83"))
+        a1, a2 = result["meses"][0]["unidades"]
+        self.assertEqual(Decimal(a1["meta"]["toneladas"]), 10)
+        self.assertEqual(Decimal(a2["meta"]["toneladas"]), 14)
+        self.assertEqual(a1["meta"]["dias_sem_meta"], 27)
+        self.assertEqual(a2["meta"]["dias_com_ajuste"], 1)
+
+    def test_monthly_rollover_uses_local_sao_paulo_month(self):
+        self.note(kg=2000, bip="2026-11-30T23:59:00")
+        self.note(kg=3000, bip="2026-12-01T00:00:00")
+        before = self.report({"referencia_em": "2026-12-01T02:59:30Z"})
+        after = self.report({"referencia_em": "2026-12-01T03:00:00Z"})
+        self.assertEqual(before["meses"][0]["realizado_inicio"], "2026-11-01")
+        self.assertEqual(Decimal(before["meses"][0]["total"]["realizado_ton"]), 2)
+        self.assertEqual(after["meses"][0]["realizado_inicio"], "2026-12-01")
+        self.assertEqual(Decimal(after["meses"][0]["total"]["realizado_ton"]), 3)
+
+    def test_report_has_three_selects_and_no_writes(self):
         statements=[]
         def capture(_c,_cur,statement,_p,_ctx,_many): statements.append(statement.strip())
         event.listen(self.engine,"before_cursor_execute",capture)
         try: self.report()
         finally: event.remove(self.engine,"before_cursor_execute",capture)
-        self.assertEqual(len(statements),2)
+        self.assertEqual(len(statements),3)
         self.assertTrue(all(s.upper().startswith("SELECT") for s in statements))
 
 if __name__ == "__main__":

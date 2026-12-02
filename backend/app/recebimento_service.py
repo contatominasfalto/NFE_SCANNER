@@ -2,7 +2,8 @@
 
 import re
 import unicodedata
-from datetime import datetime, time
+from calendar import monthrange
+from datetime import datetime, time, timedelta
 from decimal import Decimal, ROUND_HALF_UP
 
 from sqlalchemy import Numeric, and_, case, cast, func, or_
@@ -45,8 +46,8 @@ def classify_product(product, location):
     return None
 
 
-def aggregate_notes(db, filters):
-    # Do inicio do dia de Bip ate o instante exato do clique (America/Sao_Paulo).
+def aggregate_notes(db, filters, start=None):
+    # Inicio do dia ou do mes de Bip ate o clique (America/Sao_Paulo).
     valid_weight = and_(NotaFiscal.quantidade.is_not(None), NotaFiscal.quantidade >= 0, NotaFiscal.quantidade < float("inf"))
     query = db.query(
         NotaFiscal.produto, NotaFiscal.local,
@@ -58,7 +59,7 @@ def aggregate_notes(db, filters):
         func.upper(func.trim(func.coalesce(NotaFiscal.numero_nf, ""))) != "ERRO",
     )
     query = query.filter(
-        NotaFiscal.data_cadastro >= datetime.combine(filters.inicio, time.min),
+        NotaFiscal.data_cadastro >= datetime.combine(start or filters.inicio, time.min),
         NotaFiscal.data_cadastro <= filters.referencia_em.replace(tzinfo=None),
     )
     return query.group_by(NotaFiscal.produto, NotaFiscal.local).all()
@@ -101,6 +102,28 @@ def daily_meta(day, unit):
     }
 
 
+def monthly_meta(days, start, unit):
+    targets = [daily_meta(days.get(start + timedelta(days=offset)), unit)
+               for offset in range(monthrange(start.year, start.month)[1])]
+    informed = [item["toneladas"] for item in targets if item["toneladas"] is not None]
+    return {
+        "unidade": unit, "toneladas": sum(informed, ZERO) if informed else None,
+        **{key: sum(item[key] for item in targets) for key in
+           ("dias_informados", "dias_sem_meta", "dias_com_ajuste", "dias_meta_negativa")},
+    }
+
+
+def material_totals(preview):
+    # Uma unica meta A2BR para CDMA + PRU, sem duplicar a meta.
+    return {
+        "a1br": preview["a1br"],
+        "a2br": {
+            "notas": preview["a2br"]["notas"] + preview["a2br_pru"]["notas"],
+            "toneladas": preview["a2br"]["toneladas"] + preview["a2br_pru"]["toneladas"],
+        },
+    }
+
+
 def compare_month(unit, actual, target):
     # Meta ja esta em TON; realizado foi convertido de kg uma unica vez.
     # Nao inferir unidade pelo tamanho do numero nem ajustar a escala da meta.
@@ -133,6 +156,8 @@ def comparison_total(realized, targets):
 
 
 def build_receiving_report(db, filters: RecebimentoFiltros):
+    month_start = filters.inicio.replace(day=1)
+    month_end = month_start.replace(day=monthrange(month_start.year, month_start.month)[1])
     rows = aggregate_notes(db, filters)
     preview, unknown = grouped_totals(rows)
     # Total do periodo de Bip no banco, inclusive outros produtos/locais.
@@ -143,17 +168,10 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         "toneladas": round_ton(sum((Decimal(str(row.kg or 0)) for row in valid_rows), ZERO) / KG_PER_TON),
     }
     days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
-        MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
+        MetaMes.tipo == "recebimento", MetaDia.data >= month_start, MetaDia.data <= month_end,
     ).all()}
     targets = [daily_meta(days.get(filters.inicio), unit) for unit in ("A1BR", "A2BR")]
-    # Existe uma unica meta A2BR: comparar com CDMA + PRU, sem duplicar a meta.
-    realized = {
-        "a1br": preview["a1br"],
-        "a2br": {
-            "notas": preview["a2br"]["notas"] + preview["a2br_pru"]["notas"],
-            "toneladas": preview["a2br"]["toneladas"] + preview["a2br_pru"]["toneladas"],
-        },
-    }
+    realized = material_totals(preview)
     daily_targets = []
     for target in targets:
         actual = realized[target["unidade"].lower()]["toneladas"]
@@ -165,13 +183,16 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
             "saldo_ton": round_ton(actual - goal) if goal is not None else None,
         })
     informed_goals = [target["toneladas"] for target in targets if target["toneladas"] is not None]
+    monthly_preview, monthly_unknown = grouped_totals(aggregate_notes(db, filters, month_start))
+    monthly_realized = material_totals(monthly_preview)
+    monthly_targets = [monthly_meta(days, month_start, unit) for unit in ("A1BR", "A2BR")]
     months = [{
         "ano": filters.inicio.year, "mes": filters.inicio.month,
-        "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
-        "unidades": [compare_month(target["unidade"], realized[target["unidade"].lower()], target) for target in targets],
-        "total": comparison_total(realized, targets),
-        "notas_nao_classificadas": unknown,
-        "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
+        "realizado_inicio": month_start, "realizado_fim": filters.fim,
+        "unidades": [compare_month(target["unidade"], monthly_realized[target["unidade"].lower()], target) for target in monthly_targets],
+        "total": comparison_total(monthly_realized, monthly_targets),
+        "notas_nao_classificadas": monthly_unknown,
+        "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in monthly_preview.values()),
     }]
     result = {
         "referencia": "bip", "filtros": filters,

@@ -205,3 +205,17 @@ usam Decimal no servidor e arredondamento a duas casas após a divisão.
 O total da prévia inclui todos os produtos válidos do dia; o acompanhamento
 compara apenas os materiais das metas, conforme identificação junto ao total.
 Sem alteração de banco, migração ou recálculo de metas existentes.
+
+
+### Correcao do acumulado mensal (02/12/2026)
+
+Substitui a regra diaria do quadro Acompanhamento mes descrita anteriormente.
+Previa e Meta dia permanecem diarios. O Acompanhamento mes consulta o realizado
+por Bip desde o primeiro dia do mes (00:00) ate o instante do clique, em Brasilia.
+Compara com a soma das metas efetivas de todos os dias do mes completo, incluindo
+planejamento futuro; ajuste preenchido substitui a meta original, inclusive zero.
+Dias sem meta permanecem identificados. Nao mistura meses, data de emissao ou
+notas posteriores ao clique. A2BR mensal soma CDMA + PRU sem duplicar metas.
+Total, saldo, faltante e percentual mensal usam exclusivamente esses valores
+mensais. O total diario e os saldos de Meta dia nao recebem notas de outros dias.
+Tres SELECTs agregados/de metas, nenhuma escrita, migracao ou alteracao de unidade.
