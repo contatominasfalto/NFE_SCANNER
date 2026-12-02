@@ -139,16 +139,18 @@
         await document.fonts.ready;
         const section = $("recebimentoReportSection");
         await Promise.all([...section.querySelectorAll("img")].map(img => img.decode()));
-        // Expandir somente o clone: inclui todos os cards mesmo no celular/com rolagem.
+        // Usar o formato compacto apenas na copia, independente da tela/maximizacao.
+        // Altura automatica inclui todos os cards sem margens externas ou rolagem.
+        const captureWidth = 1200;
         const canvas = await html2canvas(section, {
             backgroundColor: "#ffffff", scale: 2, logging: false,
             windowWidth: 1440, windowHeight: 1000,
             onclone: doc => {
                 const copy = doc.getElementById("recebimentoReportSection");
                 const modal = doc.getElementById("recebimentoReportDialog");
-                modal.style.cssText = "position:absolute;inset:0 auto auto 0;display:block;width:1360px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0";
+                modal.style.cssText = `position:absolute;inset:0 auto auto 0;display:block;width:${captureWidth}px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0;border:0`;
                 copy.classList.remove("maximized");
-                copy.style.cssText = "position:relative;inset:auto;width:1360px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;padding:24px;background:white";
+                copy.style.cssText = `position:relative;inset:auto;width:${captureWidth}px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;margin:0;padding:26px;background:white;box-shadow:none`;
                 doc.getElementById("recebimentoReportResults").style.cssText = "overflow:visible;flex:none;min-height:0";
                 copy.querySelector(".receiving-criteria").hidden = true;
             },

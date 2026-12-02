@@ -219,3 +219,13 @@ notas posteriores ao clique. A2BR mensal soma CDMA + PRU sem duplicar metas.
 Total, saldo, faltante e percentual mensal usam exclusivamente esses valores
 mensais. O total diario e os saldos de Meta dia nao recebem notas de outros dias.
 Tres SELECTs agregados/de metas, nenhuma escrita, migracao ou alteracao de unidade.
+
+### Imagem compacta do WhatsApp (02/12/2026)
+
+A copia automatica e o botao Copiar imagem usam o modal compacto com largura
+de 1200 px e altura ajustada ao conteudo, renderizado em escala 2 para nitidez.
+Captura somente o modal, sem sombra ou margens externas. Mantem logo, tres
+quadros completos, totais, avisos e referencia. Botoes, status da copia e criterios
+continuam fora do PNG. O clone recebe o formato compacto mesmo quando a tela
+esta maximizada ou em celular; a visualizacao aberta nao muda durante a copia.
+Sem alteracao de calculos, consultas, dados ou permissoes.
