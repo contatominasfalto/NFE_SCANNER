@@ -34,7 +34,7 @@
 
     function targetDetails(target) {
         const details = [];
-        if (target.dias_com_ajuste) details.push(`${target.dias_com_ajuste} dia(s) com ajuste`);
+        if (target.dias_com_ajuste && showSupplementaryFields) details.push(`${target.dias_com_ajuste} dia(s) com ajuste`);
         if (target.dias_sem_meta && showSupplementaryFields) details.push(`${target.dias_sem_meta} dia(s) sem meta`);
         if (target.dias_meta_negativa) details.push("Meta negativa: revisar planejamento");
         return details.length ? `<small>${esc(details.join(" · "))}</small>` : "";
