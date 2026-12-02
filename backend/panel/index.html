@@ -437,11 +437,11 @@
         <!-- Oculto a pedido; remover hidden/style para reativar os criterios. -->
         <details class="receiving-criteria" hidden style="display:none"><summary>Critérios do acompanhamento</summary><ul>
           <li>A1BR = AREIA 1 DE BRUCUTU em todos os locais. A2BR = AREIA 2 DE BRUCUTU em CDMA. A2BR PRU = AREIA 2 DE BRUCUTU em PRU.</li>
-          <li>Meta de referência: Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado.</li>
-          <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas efetivas do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
+          <li>Na Meta dia, a referência é Ajuste Recebimento preenchido; se estiver vazio, usa Meta Recebimento original. Zero é respeitado. No Acompanhamento mês, a referência é somente a soma das colunas Meta Recebimento A1BR e A2BR, sem aplicar ajustes.</li>
+          <li>Na prévia e Meta dia, realizado por Bip do início do dia até o clique. No Acompanhamento mês, realizado desde o primeiro dia do mês até o clique, comparado às metas originais de Recebimento do mês completo. Percentual = realizado ÷ meta × 100. Faltante = meta − realizado, limitado a zero.</li>
           <li>Na prévia, A2BR separa CDMA e PRU. Na comparação com a meta A2BR, o realizado soma CDMA e PRU. Notas com erro não entram nos indicadores. Peso ausente ou inválido não soma toneladas.</li>
           <li>As metas de Recebimento e Expedição são cadastradas em toneladas, com duas casas decimais: 80000 é exibido como 80.000,00 TON. Metas já cadastradas preservam seus valores.</li>
-          <li>No quadro Meta dia, a linha Volume Pendente mantém a soma das metas efetivas informadas de A1BR e A2BR, sem duplicar ajustes; essa linha não desconta o realizado. Os campos de realizado/saldo e os avisos de dias sem meta e meta parcial estão ocultos. No total mensal, saldo, percentual e avisos auxiliares também estão ocultos; os cálculos permanecem preservados.</li>
+          <li>No quadro Meta dia, cada material mostra a meta efetiva do dia menos o realizado diario por Bip, em TON. A2BR soma CDMA + PRU. Volume Pendente soma os saldos diarios dos materiais com meta informada. Resultado negativo indica que o realizado superou a meta. Valores zerados e nao informados ficam ocultos nos tres quadros, sem alterar os calculos.</li>
           <li>Os pesos são calculados com precisão decimal: 1 TON = 1.000 kg. A exibição arredonda para até duas casas decimais, sem zeros finais; os cálculos preservam a precisão original. O percentual total usa realizado total dividido pela meta total, sem média de percentuais.</li>
           <li>O Total do dia inclui todas as notas sem erro bipadas desde 00:00 até o clique, inclusive produtos ou locais fora dos três grupos. Pesos inválidos não somam toneladas.</li>
           <li>A referência usa o horário de Brasília no instante do clique. O relatório fica fixo; um novo clique gera uma nova referência.</li>
@@ -495,6 +495,6 @@
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
   <script src="/painel-assets/decimal_format.js?v=20261202-02"></script>
-  <script src="/painel-assets/recebimento.js?v=20261202-07"></script>
+  <script src="/painel-assets/recebimento.js?v=20261202-08"></script>
 </body>
 </html>

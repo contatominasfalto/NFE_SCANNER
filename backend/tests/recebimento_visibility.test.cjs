@@ -1,0 +1,38 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const formatReportDecimal = require('../panel/decimal_format.js');
+const source = fs.readFileSync(require('node:path').join(__dirname, '../panel/recebimento.js'), 'utf8');
+const code = source.slice(source.indexOf('    const visibleTon'), source.indexOf('    function render'));
+const helpers = vm.runInNewContext(`(() => {
+    const integer = new Intl.NumberFormat('pt-BR');
+    const tonsValue = value => formatReportDecimal(value) + ' TON';
+    const marker = () => '', targetDetails = () => '', esc = value => value;
+    ${code}
+    return {noteVolume, dailyTarget, monthlyUnit, monthlyTotal};
+})()`, {formatReportDecimal});
+test('previa omite zeros mas preserva contagem positiva de nota sem peso', () => {
+    assert.equal(helpers.noteVolume({notas:0, toneladas:'0E-9'}), '');
+    assert.equal(helpers.noteVolume({notas:1, toneladas:'0'}), '1 nota(s)');
+    assert.equal(helpers.noteVolume({notas:2, toneladas:'70.180'}), '2 nota(s) / 70,18 TON');
+});
+test('meta dia omite pendente nulo ou zero e mostra diferenca positiva ou negativa', () => {
+    for (const pending of [null, '0', '0.000001']) {
+        assert.equal(helpers.dailyTarget({unidade:'A1BR',pendente_ton:pending}), '');
+    }
+    assert.match(helpers.dailyTarget({unidade:'A2BR',pendente_ton:'9.820'}), /9,82 TON/);
+    assert.match(helpers.dailyTarget({unidade:'A2BR',pendente_ton:'-9.820'}), /-9,82 TON/);
+});
+test('mensal mostra realizado sem inventar meta ou percentual', () => {
+    const html = helpers.monthlyUnit({unidade:'A1BR',realizado_ton:'931.170',meta:{toneladas:null},percentual:null});
+    assert.match(html, /Realizado: 931,17 TON/);
+    assert.doesNotMatch(html, /informad|percentual|progressbar|0 TON/);
+    assert.equal(helpers.monthlyUnit({unidade:'A1BR',realizado_ton:'0',meta:{toneladas:null}}), '');
+});
+test('mensal mostra meta sem realizado zero e oculta total vazio', () => {
+    const html = helpers.monthlyUnit({unidade:'A2BR',realizado_ton:'0',meta:{toneladas:'80'},percentual:'0',faltam_ton:'80'});
+    assert.match(html, /Meta: 80 TON/);
+    assert.doesNotMatch(html, /0,00%|progressbar/);
+    assert.equal(helpers.monthlyTotal({realizado_ton:'0',meta_ton:null}), '');
+});

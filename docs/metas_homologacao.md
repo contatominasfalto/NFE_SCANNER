@@ -258,3 +258,34 @@ Por isso, somar valores visuais arredondados pode diferir em 0,01 do total,
 que é arredondado apenas após a soma exata. Percentuais mantêm duas casas.
 Metas antigas com terceira casa mantêm o valor original quando o campo não
 é alterado, inclusive ao salvar outros campos. Nenhuma migração ou reescala.
+
+
+### Meta dia como volume pendente e visibilidade (02/12/2026)
+
+Substitui a regra anterior da linha Volume Pendente: cada material no quadro
+Meta dia mostra pendente_ton = meta efetiva do dia menos realizado do dia.
+Total_pendente_dia soma esses saldos dos materiais com meta conhecida; se nao
+houver metas, retorna null. Ajuste preenchido substitui a meta original, zero
+continua informado. A2BR soma CDMA + PRU; kg das notas sao divididos uma unica
+vez por 1000. Negativo indica realizacao acima da meta, sem truncar a zero.
+Campos antigos total_meta_dia e saldo_ton continuam disponiveis na API para
+compatibilidade; nao mudam o sinal nem a escala. Mensal continua acumulado do
+mes versus metas do mes completo. Sem alteracao de banco ou dados existentes.
+
+O painel oculta valores nulos ou exibidos como zero nos tres quadros, incluindo
+linhas de totais vazias. Na previa, uma nota com peso zero/invalido ainda exibe
+a contagem positiva, sem imprimir 0 TON. No mensal, realizado sem meta aparece
+sozinho, e meta sem realizado tambem, identificados pelo rotulo. Percentual
+nulo/zero e faltante zero nao aparecem. Todos os filtros de visibilidade sao
+apenas apresentacao; calculos da API preservam precisao integral e dados.
+
+### Referência mensal: somente Meta Recebimento (02/12/2026)
+
+No Acompanhamento mês, somar exclusivamente meta_a1br e meta_a2br do mês
+completo, separadamente por material. Não usar ajuste_a1br/ajuste_a2br, mesmo
+quando a meta original estiver vazia ou zero. Total mensal, faltante, excedente
+e percentual usam essa referência original. Ajuste negativo não invalida a
+meta mensal original; metadados mensais não contabilizam ajustes aplicados.
+Meta dia mantém ajuste preenchido como referência, ou meta original quando
+vazio, menos realizado diário. Prévia, conversão kg/TON, período por Bip,
+visibilidade e dados cadastrados permanecem preservados. Sem migração.
