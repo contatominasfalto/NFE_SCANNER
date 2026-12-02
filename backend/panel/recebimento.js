@@ -174,7 +174,7 @@
             if (openNew) {
                 const instant = new Date();
                 if (!dialog.open) dialog.showModal();
-                setModalMaximized("recebimentoReportSection", true);
+                setModalMaximized("recebimentoReportSection", false);
                 image = loadReport(instant).then(captureModal);
             } else image = captureModal();
             // Iniciar a escrita no gesto do clique; o PNG e resolvido após a consulta.
