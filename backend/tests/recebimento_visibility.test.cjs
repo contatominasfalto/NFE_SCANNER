@@ -32,7 +32,7 @@ test('mensal mostra realizado sem inventar meta ou percentual', () => {
 });
 test('meta dia mostra meta ao lado do material e pendente em linha separada', () => {
     const html = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'2.620'});
-    assert.match(html, /receiving-daily-goal[^>]*>30,00<\/span>/);
+    assert.match(html, /receiving-daily-goal[^>]*>30,00 TON<\/span>/);
     assert.match(html, /receiving-daily-pending.*Pendente.*2,62 TON/);
     const attained = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'0'});
     assert.match(attained, /30,00/);

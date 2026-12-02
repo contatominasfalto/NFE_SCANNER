@@ -59,7 +59,7 @@
     function dailyTarget(item) {
         const hasGoal = visibleTon(item.toneladas), hasPending = visibleTon(item.pendente_ton);
         if (!hasGoal && !hasPending) return "";
-        const goal = hasGoal ? `<span class="receiving-daily-goal" aria-label="Meta diária: ${tonsValue(item.toneladas)}">${formatReportDecimal(item.toneladas, 2)}</span>` : "";
+        const goal = hasGoal ? `<span class="receiving-daily-goal" aria-label="Meta diária: ${tonsValue(item.toneladas)}">${formatReportDecimal(item.toneladas, 2)} TON</span>` : "";
         const pending = hasPending ? `<div class="receiving-daily-pending"><strong>Pendente</strong><span>${tonsValue(item.pendente_ton)}</span></div>` : "";
         return `<div class="receiving-target-row"><div class="receiving-line receiving-daily-heading"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong>${goal}</div>${pending}${targetDetails(item)}</div>`;
     }
