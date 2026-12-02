@@ -229,3 +229,19 @@ quadros completos, totais, avisos e referencia. Botoes, status da copia e criter
 continuam fora do PNG. O clone recebe o formato compacto mesmo quando a tela
 esta maximizada ou em celular; a visualizacao aberta nao muda durante a copia.
 Sem alteracao de calculos, consultas, dados ou permissoes.
+
+### Cadastro em toneladas (02/12/2026)
+
+Substitui a entrada em kg descrita anteriormente: Expedição e Recebimento,
+incluindo ajustes, edição e totais, passam a trabalhar diretamente em TON.
+Digitar 80 envia 80.000 TON; 37,130 ou 37.130 envia 37.130 TON. A vírgula é
+decimal; pontos de milhar só são aceitos junto da vírgula (1.234,567 TON).
+Valores com mais de três casas são rejeitados, sem arredondamento silencioso.
+Somas usam inteiros de milésimos de TON (BigInt), inclusive ajustes negativos.
+
+API, banco, auditoria e views Power BI já usam TON e não recebem mudança de
+escala. Metas antigas de 80 TON continuam sendo 80 TON ao abrir e salvar.
+Notas permanecem em kg e são divididas por 1000 uma única vez no relatório;
+metas em TON não são divididas novamente. Nenhuma migração ou atualização de
+dados existentes. O rótulo Volume Pendente continua mostrando a soma das metas
+diárias, conforme mudança apenas de nomenclatura solicitada anteriormente.
