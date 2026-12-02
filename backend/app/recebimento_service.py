@@ -17,10 +17,14 @@ from .recebimento_schemas import RecebimentoFiltros
 PRODUCT_NAMES = {"a1br": "AREIA 1 DE BRUCUTU", "a2br": "AREIA 2 DE BRUCUTU"}
 GROUPS = ("a1br", "a2br", "a2br_pru")
 ZERO = Decimal("0")
+KG_PER_TON = Decimal("1000")
+# A consulta preserva 6 casas em kg; a conversao exata precisa de 9 em TON.
+TON_PRECISION = Decimal("0.000000001")
 
 
 def round_ton(value):
-    return value.quantize(Decimal("0.001"), rounding=ROUND_HALF_UP)
+    rounded = value.quantize(TON_PRECISION, rounding=ROUND_HALF_UP)
+    return abs(rounded) if rounded == 0 else rounded
 
 
 def normalize(value):
@@ -72,7 +76,7 @@ def grouped_totals(rows):
             continue
         item = result[group]
         item["notas"] += row.notas
-        item["toneladas"] += Decimal(str(row.kg or 0)) / Decimal("1000")
+        item["toneladas"] += Decimal(str(row.kg or 0)) / KG_PER_TON
         item["notas_sem_peso_valido"] += int(row.sem_peso or 0)
     # Manter precisao integral ate a comparacao e arredondar apenas na resposta.
     return result, unknown
@@ -111,6 +115,23 @@ def compare_month(unit, actual, target):
     }
 
 
+def comparison_total(realized, targets):
+    actual = sum((item["toneladas"] for item in realized.values()), ZERO)
+    goals = [item["toneladas"] for item in targets if item["toneladas"] is not None]
+    goal = sum(goals, ZERO) if goals else None
+    missing = len(targets) - len(goals)
+    comparable = goal is not None and not missing and not any(item["dias_meta_negativa"] for item in targets)
+    return {
+        "notas": sum(item["notas"] for item in realized.values()),
+        "realizado_ton": round_ton(actual),
+        "meta_ton": round_ton(goal) if goal is not None else None,
+        "saldo_ton": round_ton(actual - goal) if comparable else None,
+        # Percentual do conjunto, nunca media dos percentuais dos materiais.
+        "percentual": (actual * 100 / goal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP) if comparable and goal > 0 else None,
+        "metas_sem_meta": missing,
+    }
+
+
 def build_receiving_report(db, filters: RecebimentoFiltros):
     rows = aggregate_notes(db, filters)
     preview, unknown = grouped_totals(rows)
@@ -119,7 +140,7 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
     valid_rows = [row for row in rows if normalize(row.produto) != "ERRO"]
     total_day = {
         "notas": sum(row.notas for row in valid_rows),
-        "toneladas": round_ton(sum((Decimal(str(row.kg or 0)) for row in valid_rows), ZERO) / Decimal("1000")),
+        "toneladas": round_ton(sum((Decimal(str(row.kg or 0)) for row in valid_rows), ZERO) / KG_PER_TON),
     }
     days = {row.data: row for row in db.query(MetaDia).join(MetaMes, MetaDia.mes_id == MetaMes.id).filter(
         MetaMes.tipo == "recebimento", MetaDia.data == filters.inicio,
@@ -148,6 +169,7 @@ def build_receiving_report(db, filters: RecebimentoFiltros):
         "ano": filters.inicio.year, "mes": filters.inicio.month,
         "realizado_inicio": filters.inicio, "realizado_fim": filters.fim,
         "unidades": [compare_month(target["unidade"], realized[target["unidade"].lower()], target) for target in targets],
+        "total": comparison_total(realized, targets),
         "notas_nao_classificadas": unknown,
         "notas_sem_peso_valido": sum(item["notas_sem_peso_valido"] for item in preview.values()),
     }]

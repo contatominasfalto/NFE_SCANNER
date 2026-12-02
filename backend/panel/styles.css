@@ -528,3 +528,5 @@ tbody tr:hover td {
 .receiving-total{margin-top:10px;padding:12px 10px;background:var(--info);border-top:2px solid var(--orange);border-bottom:0;border-radius:4px;font-weight:800}
 
 .receiving-target-info{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 12px;flex-wrap:wrap;margin-top:7px}.receiving-target-info>small{margin-top:0}.receiving-target-info .receiving-target-balance{margin-left:auto;display:flex;flex-direction:column;gap:3px;text-align:right}.receiving-target-balance strong{font-weight:600;color:var(--ink)}.receiving-total-hint{display:block;font-size:11px;line-height:1.5;color:var(--muted);margin-top:7px}.receiving-total-hint[hidden]{display:none}
+
+.receiving-comparison-total{margin-top:18px;padding-top:2px;border-top:1px solid var(--line)}.receiving-comparison-total .receiving-total{flex-wrap:wrap}.receiving-comparison-total .receiving-total>span{margin-left:auto}

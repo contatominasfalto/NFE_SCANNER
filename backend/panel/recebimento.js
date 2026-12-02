@@ -1,14 +1,12 @@
 /* Acompanhamento somente de leitura; calculos e consultas ficam no backend. */
 (() => {
     const groupNames = { a1br: "A1BR", a2br: "A2BR", a2br_pru: "A2BR PRU" };
-    const number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const integer = new Intl.NumberFormat("pt-BR");
-    const percent = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     let controller = null, requestId = 0, busy = false, ready = false;
     const dialog = $("recebimentoReportDialog");
     const allowed = () => !!currentUser?.permissions?.modules?.whatsapp_report;
     const displayDate = value => value.split("-").reverse().join("/");
-    const tonsValue = value => value == null ? "Não informada" : `${number.format(Number(value))} TON`;
+    const tonsValue = value => value == null ? "Não informada" : `${formatReportDecimal(value)} TON`;
     const marker = group => `<span class="receiving-marker ${group}" aria-hidden="true"></span>`;
 
     function setStatus(text, error = false) {
@@ -52,10 +50,18 @@
         else if (Number(item.excedente_ton) > 0) balance = `Superou em ${tonsValue(item.excedente_ton)}`;
         else if (Number(item.faltam_ton) === 0) balance = `Meta atingida · Faltam ${tonsValue(item.faltam_ton)}`;
         else balance = `Faltam ${tonsValue(item.faltam_ton)}`;
-        const percentage = item.percentual == null ? "Sem percentual" : `${percent.format(Number(item.percentual))}%`;
+        const percentage = item.percentual == null ? "Sem percentual" : `${formatReportDecimal(item.percentual, 2)}%`;
         const progress = item.percentual == null ? "" : `<div class="receiving-progress" role="progressbar" aria-label="Cumprimento da meta ${item.unidade}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.max(0, Number(item.percentual)))}" aria-valuetext="${esc(percentage)}"><span style="width:${Math.min(100, Math.max(0, Number(item.percentual)))}%"></span></div>`;
         const label = item.unidade === "A2BR" ? "A2BR (CDMA + PRU)" : item.unidade;
         return `<div class="receiving-month-unit"><div class="receiving-line"><strong>${marker(group)}${label}</strong><span>${tonsValue(item.realizado_ton)} <span class="receiving-separator">/</span> ${tonsValue(target.toneladas)}</span></div><div class="receiving-month-balance"><span>${esc(balance)}</span><strong>${esc(percentage)}</strong></div>${progress}${targetDetails(target)}</div>`;
+    }
+
+    function monthlyTotal(total) {
+        const goal = total.meta_ton == null ? "Não informado" : tonsValue(total.meta_ton);
+        const balance = total.saldo_ton == null ? "Não informado" : tonsValue(total.saldo_ton);
+        const percentage = total.percentual == null ? "Sem percentual" : `${formatReportDecimal(total.percentual, 2)}%`;
+        const hint = total.meta_ton != null && total.metas_sem_meta ? `<small class="receiving-total-hint">Meta parcial: ${total.metas_sem_meta} material sem meta. Comparação não calculada.</small>` : "";
+        return `<div class="receiving-comparison-total"><div class="receiving-line receiving-total"><strong>Total</strong><span>${tonsValue(total.realizado_ton)} / ${goal}</span></div><small class="receiving-total-hint">Realizado / Meta · A1BR + A2BR (CDMA + PRU)</small><div class="receiving-month-balance"><span>Saldo: ${balance}</span><strong>${percentage}</strong></div>${hint}</div>`;
     }
 
     function render(result) {
@@ -77,7 +83,7 @@
         $("recebimentoTargetTotalHint").hidden = !$("recebimentoTargetTotalHint").textContent;
         $("recebimentoMonthlyRows").innerHTML = result.meses.map(month => {
             const label = new Date(month.ano, month.mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}</section>`;
+            return `<section class="receiving-month"><h4>${esc(label)}</h4><p class="receiving-period">Realizado do dia por ${basis} · meta do dia ${displayDate(month.realizado_inicio)}</p>${month.unidades.map(monthlyUnit).join("")}${monthlyTotal(month.total)}</section>`;
         }).join("");
         const warnings = [];
         if (!result.previa.some(item => item.notas > 0)) warnings.push("Nenhuma nota dos grupos A1BR/A2BR foi encontrada no período da prévia.");

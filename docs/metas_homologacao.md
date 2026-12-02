@@ -184,3 +184,24 @@ Total de metas soma as duas metas efetivas informadas, sem somar meta e ajuste
 duas vezes. Se nenhuma existir, total não informado; se faltar uma, mostra total
 parcial. A informação aparece junto aos detalhes de cada material e no PNG.
 Sem nova consulta SQL, migração ou escrita de dados.
+
+### Total do acompanhamento e unidades (02/12/2026)
+
+O acompanhamento inclui total de realizado / meta, saldo (realizado menos meta)
+e percentual ponderado: soma do realizado / soma das metas vezes 100. Considera
+A1BR + A2BR (CDMA + PRU), sem duplicar a meta A2BR. Sem as duas metas, a soma
+informada fica identificada como parcial e não calcula saldo nem percentual
+global. Meta zero não permite divisão; ajustes negativos também não geram
+comparação global. A referência continua sendo o dia do Bip até o clique.
+
+Cadastro das metas permanece em kg inteiros, convertido uma única vez para TON
+na API/armazenamento existente. Notas são agregadas no banco em kg com seis
+casas decimais e convertidas uma vez por 1000 para TON com até nove casas.
+Todos os quadros usam essa mesma precisão, preservando frações de kg; a tela
+mostra pelo menos três casas e conserva casas adicionais quando necessárias.
+O formatador decimal evita converter pesos para Number no navegador. Percentuais
+usam Decimal no servidor e arredondamento a duas casas após a divisão.
+
+O total da prévia inclui todos os produtos válidos do dia; o acompanhamento
+compara apenas os materiais das metas, conforme identificação junto ao total.
+Sem alteração de banco, migração ou recálculo de metas existentes.

@@ -77,13 +77,13 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(total["notas"], 5)
         self.assertEqual(Decimal(total["toneladas"]), Decimal("4.000"))
 
-    def test_daily_total_rounds_once_after_aggregating_all_groups(self):
+    def test_daily_total_preserves_fractional_kg_in_all_groups(self):
         self.note(kg=1000.25)
         self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=1000.25)
         self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000.25)
         result = self.report()
-        self.assertEqual(Decimal(result["total_dia"]["toneladas"]), Decimal("3.001"))
-        self.assertEqual(sum(Decimal(r["toneladas"]) for r in result["previa"]), Decimal("3.000"))
+        self.assertEqual(Decimal(result["total_dia"]["toneladas"]), Decimal("3.00075"))
+        self.assertEqual(sum(Decimal(r["toneladas"]) for r in result["previa"]), Decimal("3.00075"))
 
     def test_daily_total_is_zero_without_notes(self):
         total = self.report()["total_dia"]
@@ -269,10 +269,10 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(item["percentual"]), Decimal("0.10"))
         self.assertEqual(Decimal(item["faltam_ton"]), Decimal("999.000"))
 
-    def test_decimal_rounding_is_done_after_aggregation(self):
+    def test_decimal_precision_is_preserved_after_aggregation(self):
         self.note(kg=1000.25)
         self.note(kg=1000.25)
-        self.assertEqual(Decimal(self.report()["previa"][0]["toneladas"]), Decimal("2.001"))
+        self.assertEqual(Decimal(self.report()["previa"][0]["toneladas"]), Decimal("2.0005"))
 
     def test_report_permission_is_independent_of_metas_for_all_profiles(self):
         self.assertEqual(self.client.get(self.path, params=self.day).status_code, 401)
@@ -318,6 +318,39 @@ class RecebimentoReportTests(unittest.TestCase):
             self.assertEqual(Decimal(item["percentual"]),100)
             self.assertEqual(Decimal(item["faltam_ton"]),0)
             self.assertEqual(item["meta"]["dias_informados"],1)
+
+    def test_comparison_total_uses_weighted_percentage(self):
+        self.goals(meta_a1br="10", meta_a2br="90")
+        self.note(kg=5000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=9000)
+        total = self.report()["meses"][0]["total"]
+        self.assertEqual(Decimal(total["realizado_ton"]), 14)
+        self.assertEqual(Decimal(total["meta_ton"]), 100)
+        self.assertEqual(Decimal(total["saldo_ton"]), -86)
+        self.assertEqual(Decimal(total["percentual"]), 14)
+
+    def test_comparison_reconciles_fractional_kg_without_rounding_loss(self):
+        self.goals(meta_a1br="1.001", meta_a2br="1.000")
+        self.note(kg=1000.25)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=1000.5)
+        result = self.report()
+        total = result["meses"][0]["total"]
+        self.assertEqual(Decimal(total["realizado_ton"]), Decimal("2.00075"))
+        self.assertEqual(Decimal(total["saldo_ton"]), Decimal("-0.00025"))
+        self.assertEqual(total["realizado_ton"], result["total_dia"]["toneladas"])
+        self.assertEqual(sum(Decimal(i["saldo_ton"]) for i in result["metas_periodo"]), Decimal(total["saldo_ton"]))
+
+    def test_missing_total_goal_has_no_percentage_or_balance(self):
+        total = self.report()["meses"][0]["total"]
+        self.assertIsNone(total["meta_ton"])
+        self.assertIsNone(total["saldo_ton"])
+        self.assertIsNone(total["percentual"])
+        self.goals(meta_a1br="0", meta_a2br=None)
+        total = self.report()["meses"][0]["total"]
+        self.assertEqual(Decimal(total["meta_ton"]), 0)
+        self.assertEqual(total["metas_sem_meta"], 1)
+        self.assertIsNone(total["saldo_ton"])
+        self.assertIsNone(total["percentual"])
 
     def test_report_has_two_selects_and_no_writes(self):
         statements=[]

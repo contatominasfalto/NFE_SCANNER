@@ -66,12 +66,22 @@ class RecebimentoMensalUnidade(BaseModel):
     percentual: Decimal | None
 
 
+class RecebimentoComparacaoTotal(BaseModel):
+    notas: int = Field(ge=0)
+    realizado_ton: Decimal
+    meta_ton: Decimal | None
+    saldo_ton: Decimal | None
+    percentual: Decimal | None
+    metas_sem_meta: int = Field(ge=0)
+
+
 class RecebimentoMes(BaseModel):
     ano: int
     mes: int
     realizado_inicio: date
     realizado_fim: date
     unidades: list[RecebimentoMensalUnidade]
+    total: RecebimentoComparacaoTotal
     notas_nao_classificadas: int = Field(ge=0)
     notas_sem_peso_valido: int = Field(ge=0)
 
