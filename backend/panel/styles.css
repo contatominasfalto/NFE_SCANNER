@@ -533,3 +533,33 @@ tbody tr:hover td {
 
 .receiving-target-row .receiving-daily-heading{border-bottom:0;padding-bottom:5px}.receiving-daily-goal{font-variant-numeric:tabular-nums}.receiving-daily-pending{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;line-height:1.6;padding:3px 0 12px}.receiving-daily-pending>strong{color:#d92121;font-size:14px;font-weight:600}.receiving-daily-pending>span{text-align:right;font-variant-numeric:tabular-nums}
 .receiving-target-row,.receiving-month-unit{border-bottom:1px solid #eee9e0}.receiving-month-unit{padding-bottom:12px}
+
+/* Aplicado somente ao clone da imagem copiada; nao altera o painel. */
+.receiving-whatsapp .receiving-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.receiving-whatsapp .receiving-month-card{grid-column:auto}
+.receiving-whatsapp .receiving-brand{gap:12px;align-items:center}
+.receiving-whatsapp .receiving-logo{width:64px;height:64px}
+.receiving-whatsapp h2{font-size:26px;line-height:1.2}
+.receiving-whatsapp .eyebrow{font-size:12px}
+.receiving-whatsapp header{padding-bottom:12px;margin-bottom:12px}
+.receiving-whatsapp header small{font-size:16px;line-height:1.35;margin-top:5px}
+.receiving-whatsapp .receiving-results{padding:0}
+.receiving-whatsapp .receiving-card{padding:12px}
+.receiving-whatsapp .receiving-card h3{font-size:24px;margin-bottom:8px;line-height:1.2}
+.receiving-whatsapp .receiving-period{font-size:16px;line-height:1.3;margin-bottom:8px}
+.receiving-whatsapp .receiving-line{font-size:24px;line-height:1.25;gap:4px 8px;flex-wrap:wrap;padding:6px 0}
+.receiving-whatsapp .receiving-line>span{margin-left:auto;max-width:100%;overflow-wrap:anywhere}
+.receiving-whatsapp .receiving-marker{width:14px;height:14px}
+.receiving-whatsapp .receiving-daily-pending{font-size:24px;line-height:1.25;padding-bottom:8px;flex-wrap:wrap}
+.receiving-whatsapp .receiving-daily-pending>strong{font-size:24px}
+.receiving-whatsapp .receiving-daily-pending>span{margin-left:auto}
+.receiving-whatsapp .receiving-month h4{font-size:22px}
+.receiving-whatsapp .receiving-month-unit .receiving-line>strong{flex-basis:100%}
+.receiving-whatsapp .receiving-month-unit+.receiving-month-unit{margin-top:10px}
+.receiving-whatsapp .receiving-month-balance{font-size:22px;flex-wrap:wrap;gap:4px 12px}
+.receiving-whatsapp .receiving-month-balance>strong{margin-left:auto}
+.receiving-whatsapp .receiving-progress{height:8px;margin-top:8px}
+.receiving-whatsapp .receiving-total{font-size:24px;padding:10px;margin-top:10px}
+.receiving-whatsapp .receiving-warnings{font-size:18px;line-height:1.4;padding:10px;margin-top:12px}
+.receiving-whatsapp footer{margin-top:14px;padding-top:10px}
+.receiving-whatsapp footer small{font-size:16px;line-height:1.35}
