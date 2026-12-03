@@ -298,3 +298,16 @@ mantendo a regra de até duas casas sem zeros finais. Volume Pendente mantém a
 soma dos pendentes. Valores zero/nulos ficam ocultos individualmente: uma meta
 positiva já atingida continua visível, sem imprimir pendente zero. Mesmo formato
 no modal compacto e no PNG. Sem alteração de consultas ou cálculos.
+
+### Imagem vertical para WhatsApp (03/12/2026)
+
+Somente a imagem copiada usa um clone com 560 px de largura, altura automática
+e escala 2 (PNG com 1120 px de largura). Prévia, Meta dia e Acompanhamento mês
+ficam empilhados nessa ordem. Valores usam fonte de 24 px, cabeçalho compacto,
+totais destacados e espaçamentos reduzidos. Mantém dados, logo, referência,
+avisos e cálculos; controles e critérios continuam fora da captura.
+O painel não recebe a classe receiving-whatsapp, aplicada apenas ao clone do
+html2canvas. Tanto a cópia automática quanto Copiar imagem usam esse formato,
+independentemente da largura da tela ou maximização. Sem margens externas,
+cortes por altura ou mudança de banco. A legibilidade final na conversa deve
+ser validada pelo usuário no WhatsApp, cuja prévia depende do aplicativo.

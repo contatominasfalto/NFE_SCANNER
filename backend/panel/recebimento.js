@@ -160,9 +160,9 @@
         await document.fonts.ready;
         const section = $("recebimentoReportSection");
         await Promise.all([...section.querySelectorAll("img")].map(img => img.decode()));
-        // Usar o formato compacto apenas na copia, independente da tela/maximizacao.
-        // Altura automatica inclui todos os cards sem margens externas ou rolagem.
-        const captureWidth = 1200;
+        // Formato vertical somente no clone para leitura da imagem no celular.
+        // O painel original preserva o layout e o estado de maximizacao.
+        const captureWidth = 560;
         const canvas = await html2canvas(section, {
             backgroundColor: "#ffffff", scale: 2, logging: false,
             windowWidth: 1440, windowHeight: 1000,
@@ -171,7 +171,10 @@
                 const modal = doc.getElementById("recebimentoReportDialog");
                 modal.style.cssText = `position:absolute;inset:0 auto auto 0;display:block;width:${captureWidth}px;height:auto;max-width:none;max-height:none;overflow:visible;margin:0;padding:0;border:0`;
                 copy.classList.remove("maximized");
-                copy.style.cssText = `position:relative;inset:auto;width:${captureWidth}px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;margin:0;padding:26px;background:white;box-shadow:none`;
+                copy.classList.add("receiving-whatsapp");
+                copy.style.cssText = `position:relative;inset:auto;width:${captureWidth}px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;margin:0;padding:14px;background:white;box-shadow:none`;
+                doc.getElementById("recebimentoReportTitle").textContent = "Relatório de Recebimento";
+                copy.querySelector(".receiving-brand small").textContent = "Bip diário e acompanhamento mensal · TON";
                 doc.getElementById("recebimentoReportResults").style.cssText = "overflow:visible;flex:none;min-height:0";
                 copy.querySelector(".receiving-criteria").hidden = true;
             },
