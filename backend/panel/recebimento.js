@@ -175,10 +175,7 @@
                 copy.style.cssText = `position:relative;inset:auto;width:${captureWidth}px;height:auto;max-height:none;max-width:none;box-sizing:border-box;overflow:visible;margin:0;padding:14px;background:white;box-shadow:none`;
                 doc.getElementById("recebimentoReportTitle").textContent = "Relatório de Recebimento";
                 copy.querySelector(".receiving-brand small").textContent = "Bip diário e acompanhamento mensal · TON";
-                // Levar a Previa para a regiao central da imagem, favorecendo a miniatura.
-                // Somente o clone muda de ordem: Meta dia -> Previa -> Mensal.
-                const grid = copy.querySelector(".receiving-grid");
-                grid.insertBefore(grid.children[1], grid.children[0]);
+                // Preservar a ordem do painel: Previa -> Meta dia -> Mensal.
                 doc.getElementById("recebimentoReportResults").style.cssText = "overflow:visible;flex:none;min-height:0";
                 copy.querySelector(".receiving-criteria").hidden = true;
             },

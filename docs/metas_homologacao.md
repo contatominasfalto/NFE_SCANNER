@@ -320,3 +320,10 @@ pela Meta dia, para favorecer o recorte observado pelo usuário na miniatura.
 Não define uma miniatura personalizada no WhatsApp: o recorte final depende
 do cliente e deve ser validado no aplicativo. O painel mantém sua ordem original,
 e os dados e cálculos não mudam. Nenhuma margem artificial foi acrescentada.
+
+### Ordem vertical padronizada (03/12/2026)
+
+Substitui a ordem anterior: a imagem vertical mantém Prévia do Recebimento,
+Meta dia e Acompanhamento mês, nessa sequência, igual ao painel. Removida
+somente a troca dos quadros no clone; fontes, captura, dados e cálculos
+permanecem preservados. O WhatsApp continua definindo o recorte da miniatura.
