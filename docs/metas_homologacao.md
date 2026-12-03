@@ -311,3 +311,12 @@ html2canvas. Tanto a cópia automática quanto Copiar imagem usam esse formato,
 independentemente da largura da tela ou maximização. Sem margens externas,
 cortes por altura ou mudança de banco. A legibilidade final na conversa deve
 ser validada pelo usuário no WhatsApp, cuja prévia depende do aplicativo.
+
+### Prévia na região central da imagem (03/12/2026)
+
+Somente no clone copiado, a ordem passa a ser Meta dia, Prévia do Recebimento
+e Acompanhamento mês. Isso leva a Prévia à região central ocupada anteriormente
+pela Meta dia, para favorecer o recorte observado pelo usuário na miniatura.
+Não define uma miniatura personalizada no WhatsApp: o recorte final depende
+do cliente e deve ser validado no aplicativo. O painel mantém sua ordem original,
+e os dados e cálculos não mudam. Nenhuma margem artificial foi acrescentada.
