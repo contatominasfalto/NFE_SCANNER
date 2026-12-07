@@ -346,3 +346,8 @@ não recebem status de atingidas. Metas zero preenchidas são respeitadas.
 Demais valores zerados/nulos continuam ocultos. Referência mensal, conversão
 kg/TON, precisão, permissões e dados existentes permanecem preservados.
 Sem alterações de esquema, migrações ou escrita nas consultas do relatório.
+
+
+## 07/12/2026 - pendente e excedente diario
+
+As linhas individuais de Pendente/Meta Batida ficam ocultas, com codigo preservado. O total usa meta efetiva menos realizado dos materiais com meta: Volume Pendente positivo abaixo da meta; Saldo além da Meta com excedente positivo acima, e zero na igualdade. Os calculos continuam em Decimal e TON; saldo_ton permanece realizado menos meta para compatibilidade. Comparacao mensal inalterada. Sem migracao de banco.
