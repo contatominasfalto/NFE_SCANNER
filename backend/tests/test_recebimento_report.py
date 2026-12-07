@@ -409,7 +409,7 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(Decimal(a2["faltam_ton"]), 190)
         self.assertEqual(Decimal(report["meses"][0]["total"]["meta_ton"]), 300)
         self.assertEqual(Decimal(report["meses"][0]["total"]["percentual"]), 10)
-        self.assertEqual([Decimal(i["pendente_ton"]) for i in report["metas_periodo"]], [-15, 20])
+        self.assertEqual([Decimal(i["pendente_ton"]) for i in report["metas_periodo"]], [15, -20])
 
     def test_monthly_does_not_fall_back_to_adjustment_when_original_is_missing(self):
         self.goals(meta_a1br=None, ajuste_a1br="5", meta_a2br="0", ajuste_a2br="100")
@@ -420,7 +420,7 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertIsNone(a1["percentual"])
         self.assertEqual(Decimal(a2["meta"]["toneladas"]), 0)
         self.assertIsNone(a2["percentual"])
-        self.assertEqual(Decimal(report["metas_periodo"][0]["pendente_ton"]), 4)
+        self.assertEqual(Decimal(report["metas_periodo"][0]["pendente_ton"]), -4)
 
     def test_monthly_rollover_uses_local_sao_paulo_month(self):
         self.note(kg=2000, bip="2026-11-30T23:59:00")
@@ -432,31 +432,81 @@ class RecebimentoReportTests(unittest.TestCase):
         self.assertEqual(after["meses"][0]["realizado_inicio"], "2026-12-01")
         self.assertEqual(Decimal(after["meses"][0]["total"]["realizado_ton"]), 3)
 
-    def test_pending_day_is_goal_minus_realized_in_tonnes_and_a2br_combines_sectors(self):
+    def test_pending_day_is_realized_minus_goal_in_tonnes_and_a2br_combines_sectors(self):
         self.goals(meta_a1br="80", meta_a2br="80")
         self.note(kg=80000)
         self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=34190)
         self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=35990)
         self.note(kg=9000, bip="2026-11-27T12:00:00")
         result = self.report()
-        self.assertEqual([Decimal(i["pendente_ton"]) for i in result["metas_periodo"]], [Decimal("0"), Decimal("9.820")])
-        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("9.820"))
+        self.assertEqual([Decimal(i["pendente_ton"]) for i in result["metas_periodo"]], [Decimal("0"), Decimal("-9.820")])
+        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("-9.820"))
         self.assertEqual(Decimal(result["total_meta_dia"]), 160)
         self.assertEqual(Decimal(result["meses"][0]["total"]["realizado_ton"]), Decimal("159.180"))
 
-    def test_pending_day_respects_adjustment_zero_missing_and_negative_balance(self):
+    def test_pending_day_respects_adjustment_zero_missing_and_positive_balance(self):
         self.goals(meta_a1br="100", ajuste_a1br="0", meta_a2br=None)
         self.note(kg=1000.25)
         result = self.report()
-        self.assertEqual(Decimal(result["metas_periodo"][0]["pendente_ton"]), Decimal("-1.00025"))
+        self.assertEqual(Decimal(result["metas_periodo"][0]["pendente_ton"]), Decimal("1.00025"))
         self.assertIsNone(result["metas_periodo"][1]["pendente_ton"])
-        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("-1.00025"))
+        self.assertEqual(Decimal(result["total_pendente_dia"]), Decimal("1.00025"))
 
     def test_pending_day_without_goals_is_not_invented_as_zero(self):
         self.note(kg=80000)
         result = self.report()
         self.assertIsNone(result["total_pendente_dia"])
         self.assertTrue(all(item["pendente_ton"] is None for item in result["metas_periodo"]))
+
+    def test_daily_goal_labels_change_at_equality_and_balance_increases_above_goal(self):
+        self.goals(meta_a1br="80", meta_a2br="80")
+        below = self.report()
+        self.assertFalse(below["meta_dia_batida"])
+        self.assertEqual(Decimal(below["total_pendente_dia"]), -160)
+        self.note(kg=80000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=34190)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=45810)
+        equal = self.report()
+        self.assertTrue(equal["meta_dia_batida"])
+        self.assertEqual(Decimal(equal["total_pendente_dia"]), 0)
+        for item in equal["metas_periodo"]:
+            self.assertTrue(item["meta_batida"])
+            self.assertEqual(Decimal(item["realizado_ton"]), 80)
+            self.assertEqual(Decimal(item["pendente_ton"]), 0)
+        self.note(kg=10000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="PRU", kg=20000)
+        above = self.report()
+        self.assertTrue(above["meta_dia_batida"])
+        self.assertEqual(Decimal(above["total_pendente_dia"]), 30)
+        self.assertEqual([Decimal(i["realizado_ton"]) for i in above["metas_periodo"]], [90, 100])
+        self.assertEqual([Decimal(i["pendente_ton"]) for i in above["metas_periodo"]], [10, 20])
+
+    def test_daily_achievement_uses_exact_values_not_two_digit_display(self):
+        self.goals(meta_a1br="80")
+        self.note(kg=79999.75)
+        report = self.report()
+        self.assertFalse(report["metas_periodo"][0]["meta_batida"])
+        self.assertFalse(report["meta_dia_batida"])
+        self.assertEqual(Decimal(report["total_pendente_dia"]), Decimal("-0.00025"))
+
+    def test_daily_missing_and_negative_goals_are_not_marked_achieved(self):
+        self.note(kg=80000)
+        report = self.report()
+        self.assertFalse(report["meta_dia_batida"])
+        self.assertFalse(report["metas_periodo"][0]["meta_batida"])
+        self.goals(meta_a1br="10", ajuste_a1br="-1")
+        report = self.report()
+        self.assertFalse(report["meta_dia_batida"])
+        self.assertFalse(report["metas_periodo"][0]["meta_batida"])
+
+    def test_daily_total_compares_sum_of_realized_with_sum_of_known_goals(self):
+        self.goals(meta_a1br="80", meta_a2br="80")
+        self.note(kg=100000)
+        self.note(product="AREIA 2 DE BRUCUTU", local="CDMA", kg=60000)
+        report = self.report()
+        self.assertTrue(report["meta_dia_batida"])
+        self.assertEqual(Decimal(report["total_pendente_dia"]), 0)
+        self.assertEqual([item["meta_batida"] for item in report["metas_periodo"]], [True, False])
 
     def test_report_has_three_selects_and_no_writes(self):
         statements=[]

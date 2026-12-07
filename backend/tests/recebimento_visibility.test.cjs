@@ -34,9 +34,18 @@ test('meta dia mostra meta ao lado do material e pendente em linha separada', ()
     const html = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'2.620'});
     assert.match(html, /receiving-daily-goal[^>]*>30,00 TON<\/span>/);
     assert.match(html, /receiving-daily-pending.*Pendente.*2,62 TON/);
-    const attained = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'0'});
+    const attained = helpers.dailyTarget({unidade:'A1BR',toneladas:'30',pendente_ton:'0',realizado_ton:'30',meta_batida:true});
     assert.match(attained, /30,00/);
-    assert.doesNotMatch(attained, /receiving-daily-pending/);
+    assert.match(attained, /is-achieved.*Meta Batida.*30 TON/);
+    assert.doesNotMatch(attained, /<strong>Pendente/);
+});
+test('meta batida mostra realizado total e nao somente o excedente', () => {
+    const html = helpers.dailyTarget({unidade:'A2BR',toneladas:'80',pendente_ton:'10',realizado_ton:'90',meta_batida:true});
+    assert.match(html, /Meta Batida.*90 TON/);
+    assert.doesNotMatch(html, /<span>10 TON/);
+    const below = helpers.dailyTarget({unidade:'A2BR',toneladas:'80',pendente_ton:'-9.82',realizado_ton:'70.18',meta_batida:false});
+    assert.match(below, /Pendente.*-9,82 TON/);
+    assert.doesNotMatch(below, /Meta Batida/);
 });
 test('mensal mostra meta sem realizado zero e oculta total vazio', () => {
     const html = helpers.monthlyUnit({unidade:'A2BR',realizado_ton:'0',meta:{toneladas:'80'},percentual:'0',faltam_ton:'80'});
