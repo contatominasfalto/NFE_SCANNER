@@ -97,6 +97,7 @@ class RecebimentoRelatorio(BaseModel):
     metas_periodo: list[RecebimentoMetaDia]
     total_meta_dia: Decimal | None
     total_pendente_dia: Decimal | None
+    total_excedente_dia: Decimal | None
     meta_dia_batida: bool
     meses: list[RecebimentoMes]
     notas_nao_classificadas: int = Field(ge=0)
