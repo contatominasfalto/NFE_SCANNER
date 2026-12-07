@@ -55,6 +55,7 @@ class RecebimentoMetaDia(RecebimentoMeta):
     realizado_ton: Decimal
     saldo_ton: Decimal | None
     pendente_ton: Decimal | None
+    meta_batida: bool
 
 
 class RecebimentoMensalUnidade(BaseModel):
@@ -96,6 +97,7 @@ class RecebimentoRelatorio(BaseModel):
     metas_periodo: list[RecebimentoMetaDia]
     total_meta_dia: Decimal | None
     total_pendente_dia: Decimal | None
+    meta_dia_batida: bool
     meses: list[RecebimentoMes]
     notas_nao_classificadas: int = Field(ge=0)
     notas_sem_peso_valido: int = Field(ge=0)

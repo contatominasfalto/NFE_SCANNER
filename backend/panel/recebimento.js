@@ -57,10 +57,12 @@
     }
 
     function dailyTarget(item) {
-        const hasGoal = visibleTon(item.toneladas), hasPending = visibleTon(item.pendente_ton);
+        const achieved = item.meta_batida;
+        const progressValue = achieved ? item.realizado_ton : item.pendente_ton;
+        const hasGoal = visibleTon(item.toneladas), hasPending = visibleTon(progressValue);
         if (!hasGoal && !hasPending) return "";
         const goal = hasGoal ? `<span class="receiving-daily-goal" aria-label="Meta diária: ${tonsValue(item.toneladas)}">${formatReportDecimal(item.toneladas, 2)} TON</span>` : "";
-        const pending = hasPending ? `<div class="receiving-daily-pending"><strong>Pendente</strong><span>${tonsValue(item.pendente_ton)}</span></div>` : "";
+        const pending = hasPending ? `<div class="receiving-daily-pending${achieved ? " is-achieved" : ""}"><strong>${achieved ? "Meta Batida" : "Pendente"}</strong><span>${tonsValue(progressValue)}</span></div>` : "";
         return `<div class="receiving-target-row"><div class="receiving-line receiving-daily-heading"><strong>${marker(item.unidade.toLowerCase())}${item.unidade}</strong>${goal}</div>${pending}${targetDetails(item)}</div>`;
     }
 
@@ -96,8 +98,10 @@
         $("recebimentoPreviewTotalValue").textContent = noteVolume(result.total_dia);
         $("recebimentoPreviewTotal").style.display = noteVolume(result.total_dia) ? "" : "none";
         $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(dailyTarget).join("");
-        $("recebimentoTargetTotalValue").textContent = visibleTon(result.total_pendente_dia) ? tonsValue(result.total_pendente_dia) : "";
-        $("recebimentoTargetTotal").style.display = visibleTon(result.total_pendente_dia) ? "" : "none";
+        const showDailyTotal = visibleTon(result.total_pendente_dia) || result.meta_dia_batida;
+        $("recebimentoTargetTotalLabel").textContent = result.meta_dia_batida ? "Saldo além da Meta" : "Volume Pendente";
+        $("recebimentoTargetTotalValue").textContent = showDailyTotal ? tonsValue(result.total_pendente_dia) : "";
+        $("recebimentoTargetTotal").style.display = showDailyTotal ? "" : "none";
         const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;
         $("recebimentoTargetTotalHint").textContent = result.total_meta_dia != null && missingGoals ? `Total parcial: ${missingGoals} material sem meta.` : "";
         $("recebimentoTargetTotalHint").style.display = showSupplementaryFields ? "" : "none";

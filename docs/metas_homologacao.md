@@ -327,3 +327,22 @@ Substitui a ordem anterior: a imagem vertical mantém Prévia do Recebimento,
 Meta dia e Acompanhamento mês, nessa sequência, igual ao painel. Removida
 somente a troca dos quadros no clone; fontes, captura, dados e cálculos
 permanecem preservados. O WhatsApp continua definindo o recorte da miniatura.
+
+### Saldo realizado menos meta e Meta Batida (07/12/2026)
+
+Substitui o sinal anterior: pendente_ton = realizado diário menos meta efetiva
+diária, igual a saldo_ton. Abaixo da meta é negativo; acima é positivo.
+meta_batida é calculado com Decimal antes da formatação: meta conhecida e não
+negativa, realizado maior ou igual à meta. O material mostra Pendente com o
+saldo enquanto estiver abaixo; ao atingir, mostra Meta Batida com o realizado
+total (igual à meta na igualdade, crescente depois), em verde.
+
+O total soma os saldos dos materiais com meta informada. Quando essa soma
+atinge zero, meta_dia_batida ativa Saldo além da Meta, mostrando explicitamente
+0 TON; acima, mostra o excedente positivo. Antes, mantém Volume Pendente com
+saldo negativo. A comparação do total é agregada: um material pode compensar
+o outro. Materiais sem meta não são tratados como meta zero; metas negativas
+não recebem status de atingidas. Metas zero preenchidas são respeitadas.
+Demais valores zerados/nulos continuam ocultos. Referência mensal, conversão
+kg/TON, precisão, permissões e dados existentes permanecem preservados.
+Sem alterações de esquema, migrações ou escrita nas consultas do relatório.
