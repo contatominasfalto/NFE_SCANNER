@@ -98,9 +98,9 @@
         $("recebimentoPreviewTotalValue").textContent = noteVolume(result.total_dia);
         $("recebimentoPreviewTotal").style.display = noteVolume(result.total_dia) ? "" : "none";
         $("recebimentoTargetRows").innerHTML = result.metas_periodo.map(dailyTarget).join("");
-        const dailyTotalValue = result.meta_dia_batida ? result.total_excedente_dia : result.total_pendente_dia;
+        const dailyTotalValue = result.total_pendente_dia;
         const showDailyTotal = visibleTon(dailyTotalValue) || result.meta_dia_batida;
-        $("recebimentoTargetTotalLabel").textContent = result.meta_dia_batida ? "Saldo além da Meta" : "Volume Pendente";
+        $("recebimentoTargetTotalLabel").textContent = "Volume Pendente";
         $("recebimentoTargetTotalValue").textContent = showDailyTotal ? tonsValue(dailyTotalValue) : "";
         $("recebimentoTargetTotal").style.display = showDailyTotal ? "" : "none";
         const missingGoals = result.metas_periodo.filter(item => item.toneladas == null).length;

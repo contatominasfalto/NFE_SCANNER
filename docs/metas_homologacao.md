@@ -351,3 +351,11 @@ Sem alterações de esquema, migrações ou escrita nas consultas do relatório.
 ## 07/12/2026 - pendente e excedente diario
 
 As linhas individuais de Pendente/Meta Batida ficam ocultas, com codigo preservado. O total usa meta efetiva menos realizado dos materiais com meta: Volume Pendente positivo abaixo da meta; Saldo além da Meta com excedente positivo acima, e zero na igualdade. Os calculos continuam em Decimal e TON; saldo_ton permanece realizado menos meta para compatibilidade. Comparacao mensal inalterada. Sem migracao de banco.
+
+## 08/12/2026 - Volume Pendente fixo no quadro Meta dia
+
+O total mantém sempre o título Volume Pendente. Usa total_pendente_dia,
+calculado no backend como meta menos realizado, limitado a zero: ao atingir
+ou ultrapassar a meta, exibe 0 TON. O excedente continua disponível na API
+por compatibilidade, mas não é apresentado nesse quadro. Sem mudança de
+banco, unidades, comparação mensal ou dados cadastrados.
