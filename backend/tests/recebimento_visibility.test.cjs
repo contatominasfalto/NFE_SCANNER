@@ -5,14 +5,38 @@ const vm = require('node:vm');
 const formatReportDecimal = require('../panel/decimal_format.js');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../panel/recebimento.js'), 'utf8');
 const code = source.slice(source.indexOf('    const visibleTon'), source.indexOf('    function render'));
+const renderCode = source.slice(source.indexOf('    function render'), source.indexOf('    async function loadReport'));
 const helpers = vm.runInNewContext(`(() => {
     const showSupplementaryFields = false;
     const integer = new Intl.NumberFormat('pt-BR');
     const tonsValue = value => formatReportDecimal(value) + ' TON';
     const marker = () => '', targetDetails = () => '', esc = value => value;
+    const elements = {};
+    const $ = id => elements[id] ||= {style:{}};
+    const displayDate = value => value, setStatus = () => {}, groupNames = {};
     ${code}
-    return {noteVolume, dailyTarget, monthlyUnit, monthlyTotal};
+    ${renderCode}
+    return {noteVolume, dailyTarget, monthlyUnit, monthlyTotal, render, elements};
 })()`, {formatReportDecimal});
+
+test('total diario mantem Volume Pendente e mostra zero na igualdade ou acima da meta', () => {
+    for (const [pending, excess, achieved, expected, display] of [
+        ['29.82', '0', false, '29,82 TON', ''],
+        ['0', '0', true, '0 TON', ''],
+        ['0', '50.18', true, '0 TON', ''],
+        [null, null, false, '', 'none'],
+    ]) {
+        helpers.render({
+            gerado_em:'2026-12-08T12:00:00-03:00', previa:[], total_dia:{notas:0,toneladas:'0'},
+            metas_periodo:[], meses:[], total_pendente_dia:pending, total_excedente_dia:excess,
+            meta_dia_batida:achieved, total_meta_dia:null,
+            notas_nao_classificadas:0, notas_sem_peso_valido:0,
+        });
+        assert.equal(helpers.elements.recebimentoTargetTotalLabel.textContent, 'Volume Pendente');
+        assert.equal(helpers.elements.recebimentoTargetTotalValue.textContent, expected);
+        assert.equal(helpers.elements.recebimentoTargetTotal.style.display, display);
+    }
+});
 test('previa omite zeros mas preserva contagem positiva de nota sem peso', () => {
     assert.equal(helpers.noteVolume({notas:0, toneladas:'0E-9'}), '');
     assert.equal(helpers.noteVolume({notas:1, toneladas:'0'}), '1 nota(s)');
