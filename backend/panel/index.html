@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261207-01">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261223-01">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -467,10 +467,16 @@
     </section>
   </dialog>
   <dialog id="auditDialog">
-    <section class="modal audit-modal">
-      <header><div><p class="eyebrow">RASTREABILIDADE</p><h2>Modificações do sistema</h2></div><div class="audit-header-actions"><button class="secondary export-excel" id="exportAuditExcel" type="button">↓ Baixar Excel</button><button class="icon-button close" type="button" data-close="auditDialog">×</button></div></header>
+    <section class="modal audit-modal" id="auditModalSection" aria-labelledby="auditTitle">
+      <header><div><p class="eyebrow">RASTREABILIDADE</p><h2 id="auditTitle">Modificações do sistema</h2></div><div class="audit-header-actions"><button class="secondary export-excel" id="exportAuditExcel" type="button" title="Exportar todos os eventos da pesquisa">↓ Baixar Excel</button><button class="icon-button" type="button" data-maximize="auditModalSection" aria-label="Maximizar relatório" title="Maximizar relatório" aria-pressed="false">□</button><button class="icon-button close" type="button" data-close="auditDialog" aria-label="Fechar rastreabilidade">×</button></div></header>
+      <form class="audit-toolbar" id="auditSearchForm" role="search">
+        <label class="audit-search">Pesquisar em todo o histórico<input id="auditSearch" type="search" maxlength="200" placeholder="Usuário, ação, NF, chave, registro ou detalhes..." autocomplete="off"></label>
+        <button class="secondary" type="submit">Pesquisar</button><button class="secondary" id="auditClearSearch" type="button">Limpar</button>
+        <label>Linhas por página<select id="auditPageSize"><option>50</option><option selected>100</option><option>200</option><option>500</option></select></label>
+      </form>
       <div class="audit-summary" id="auditSummary"><strong>Carregando eventos...</strong><span>Histórico administrativo de alterações</span></div>
-      <div class="audit-table-wrap">
+      <nav class="audit-pagination" aria-label="Paginação da rastreabilidade"><span id="auditPageLabel" aria-live="polite">Página 1 de 1</span><div><button class="secondary" id="auditFirst" type="button">Primeira</button><button class="secondary" id="auditPrevious" type="button">Anterior</button><button class="secondary" id="auditNext" type="button">Próxima</button><button class="secondary" id="auditLast" type="button">Última</button></div></nav>
+      <div class="audit-table-wrap" id="auditTableWrap">
         <table class="audit-table">
           <thead><tr><th>Data e hora</th><th>Usuário</th><th>Ação</th><th>Onde fez</th><th>Registro</th><th>O que fez</th><th>Detalhes</th></tr></thead>
           <tbody id="auditTableBody"></tbody>
@@ -491,7 +497,8 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261130-08"></script>
+  <script src="/painel-assets/app.js?v=20261223-01"></script>
+  <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
   <script src="/painel-assets/decimal_format.js?v=20261202-02"></script>
