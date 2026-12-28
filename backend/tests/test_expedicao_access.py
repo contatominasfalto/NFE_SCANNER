@@ -1,0 +1,81 @@
+"""Módulo novo, permissões e persistência em banco isolado em memória."""
+import importlib
+import unittest
+from types import SimpleNamespace
+
+from fastapi import HTTPException, Request
+from fastapi.testclient import TestClient
+
+from metas_fixture import PACKAGE, access, create_fixture, models
+
+api = importlib.import_module(f"{PACKAGE}.expedicao_api")
+crud = importlib.import_module(f"{PACKAGE}.crud")
+schemas = importlib.import_module(f"{PACKAGE}.schemas")
+
+
+class ExpedicaoAccessTests(unittest.TestCase):
+    def setUp(self):
+        self.app, self.engine, self.sessions = create_fixture()
+        models.User.__table__.create(self.engine)
+
+        def authenticated(request: Request):
+            role = request.headers.get("X-Test-Role")
+            if not role:
+                raise HTTPException(401, "Autenticação exigida.")
+            return SimpleNamespace(username="teste", role=role, module_access=request.headers.get("X-Test-Modules"))
+
+        self.app.include_router(api.create_expedicao_router(authenticated))
+        self.client = TestClient(self.app)
+
+    def tearDown(self):
+        self.client.close()
+        self.engine.dispose()
+
+    def test_only_admin_has_default_access_for_legacy_and_explicit_lists(self):
+        self.assertEqual(self.client.get("/expedicao/").status_code, 401)
+        for role in ["admin", "user", "viewer"]:
+            for raw in [None, "[]", '["notes"]', '["metas"]']:
+                with self.subTest(role=role, modules=raw):
+                    headers = {"X-Test-Role":role}
+                    if raw is not None:
+                        headers["X-Test-Modules"] = raw
+                    response = self.client.get("/expedicao/", headers=headers)
+                    self.assertEqual(response.status_code, 200 if role == "admin" else 403)
+                    if response.status_code == 200:
+                        self.assertEqual(response.headers["Cache-Control"], "no-store")
+                        self.assertEqual(response.json(), {"modulo":"expedicao", "titulo":"Expedição"})
+
+    def test_custom_access_can_be_granted_and_revoked_independently_of_metas(self):
+        for role in ["user", "viewer"]:
+            allowed = access.serialize_modules(["expedicao"])
+            headers = {"X-Test-Role":role, "X-Test-Modules":allowed}
+            self.assertEqual(self.client.get("/expedicao/", headers=headers).status_code, 200)
+            user = SimpleNamespace(role=role, module_access=allowed)
+            self.assertFalse(access.has_access(user,"metas"))
+            self.assertTrue(access.permission_payload(user)["modules"]["expedicao"])
+            if role == "viewer":
+                self.assertFalse(access.has_access(user,"expedicao","operate"))
+            headers["X-Test-Modules"] = access.serialize_modules(["metas"])
+            self.assertEqual(self.client.get("/expedicao/", headers=headers).status_code, 403)
+
+    def test_user_registration_and_edit_preserve_expedicao_permission(self):
+        with self.sessions() as db:
+            created = crud.create_faturista(db, schemas.FaturistaCreate(nome="teste_expedicao", senha="senha_sintetica", role="user", modulos=["expedicao"]))
+            self.assertTrue(access.has_access(created,"expedicao"))
+            saved_id = created.id
+        with self.sessions() as db:
+            current = crud.get_faturista(db,saved_id)
+            self.assertTrue(access.has_access(current,"expedicao"))
+            updated = crud.update_faturista(db,saved_id,schemas.FaturistaUpdate(nome=current.username,ativo=True,modulos=["notes"]))
+            self.assertFalse(access.has_access(updated,"expedicao"))
+            restored = crud.update_faturista(db,saved_id,schemas.FaturistaUpdate(nome=current.username,ativo=True,modulos=["notes","expedicao"]))
+            self.assertTrue(access.has_access(restored,"expedicao"))
+
+    def test_scope_and_default_protected_profiles_remain_separate(self):
+        self.assertEqual(access.request_scope("/expedicao/","GET"),("expedicao","view"))
+        self.assertEqual(access.request_scope("/expedicao/futura/","POST"),("expedicao","operate"))
+        self.assertEqual(access.request_scope("/metas/expedicao/","GET"),("metas","view"))
+        for name,role,expected in [("adm","admin",True),("BIPE","user",False),("viewer_user","viewer",False)]:
+            current = SimpleNamespace(username=name,role=role,module_access=None)
+            self.assertTrue(access.is_protected_user(name))
+            self.assertEqual(access.has_access(current,"expedicao"),expected)

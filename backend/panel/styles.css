@@ -463,6 +463,9 @@ body:has(#auditDialog[open]){overflow:hidden}
 .audit-user{display:inline-block;padding:3px 7px;border-radius:4px;background:#f4f4f5;border:1px solid var(--line);font-weight:800}
 .audit-action{display:inline-block;padding:4px 8px;border-radius:4px;background:#fff2de;border:1px solid #f4c78f;color:#7a4300;font-weight:800}
 .audit-empty{padding:38px;text-align:center;color:var(--muted);background:#fff}
+.expedicao-empty{display:grid;justify-items:center;gap:16px;padding:48px 24px;background:#fffaf1;border:1px solid var(--line);border-radius:8px;text-align:center;color:var(--muted)}
+.expedicao-empty>span{display:grid;place-items:center;width:64px;height:64px;border-radius:14px;background:#fff2de;color:var(--orange-dark);font-size:32px}
+.expedicao-empty>p{margin:0;max-width:440px;line-height:1.6}
 .mobile-notes{display:none}
 
 @media(max-width:760px){

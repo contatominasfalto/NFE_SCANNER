@@ -28,6 +28,7 @@ from .access_control import PROFILE_LABELS, effective_modules, has_access, is_pr
 
 from .metas_api import create_metas_router
 from .audit_api import create_audit_router
+from .expedicao_api import create_expedicao_router
 from .metas_bi import ensure_metas_bi_views
 
 logger = configure_logging()
@@ -224,6 +225,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db), session_to
 
 app.include_router(create_metas_router(get_current_user))
 app.include_router(create_audit_router(get_current_user))
+app.include_router(create_expedicao_router(get_current_user))
 
 
 def ensure_admin(user: models.User):

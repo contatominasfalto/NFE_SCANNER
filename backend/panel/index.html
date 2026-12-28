@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261223-01">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-01">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -62,6 +62,7 @@
           <button class="nav-item nav-subitem" id="openMetasRecebimento" type="button"><span>•</span> Recebimento</button>
         </div>
       </div>
+      <button class="nav-item" id="openExpedicao" type="button" title="Expedição" hidden><span aria-hidden="true">⇥</span> Expedição</button>
       <a class="nav-item" id="openSwagger" href="/docs" target="_blank" hidden><span>↗</span> Swagger API</a>
     </nav>    
     <div class="connection"><i></i><span>Atualização automática ativa</span></div>
@@ -193,6 +194,7 @@
           <label class="module-option"><input type="checkbox" name="billingModule" value="notes"><span><strong>Notas Fiscais</strong><small>Consulta e operação de notas</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="reports"><span><strong>Relatório Standard</strong><small>Indicadores operacionais</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tme"><span><strong>Relatório TME</strong><small>Intervalo entre emissões</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tmac"><span><strong>Relatório TMAC</strong><small>Tempo até o recebimento</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphb"><span><strong>Relatório TPHB</strong><small>Toneladas por hora bipada</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphe"><span><strong>Relatório TPHE</strong><small>Toneladas por hora emitida</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="users"><span><strong>Usuários</strong><small>Gestão de acessos</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="audit"><span><strong>Rastreabilidade</strong><small>Histórico de alterações</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="swagger"><span><strong>Swagger API</strong><small>Documentação dos endpoints</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="metas"><span><strong>Metas</strong><small>Planejamento de expedição e recebimento</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="whatsapp_report"><span><strong>Relatório WhatsApp</strong><small>Gerar e copiar o acompanhamento diário</small></span></label>
+          <label class="module-option"><input type="checkbox" name="billingModule" value="expedicao"><span><strong>Expedição</strong><small>Acesso ao módulo de expedição</small></span></label>
         </fieldset>
       </form>
       <section class="users-list-panel"><div class="users-list-title"><div><h3>Usuários cadastrados</h3><p>Consulte perfil, situação e permissões de acesso.</p></div></div><div class="users-list-heading"><span>Usuário</span><span>Perfil</span><span>Situação</span><span>Módulos permitidos</span><span>Ações</span></div><div class="billing-list" id="billingList"></div></section>
@@ -395,6 +397,13 @@
       <footer><button class="secondary" type="button" data-close="tpheDialog">Fechar</button></footer>
     </section>
   </dialog>
+  <dialog id="expedicaoDialog" aria-labelledby="expedicaoTitle">
+    <section class="modal wide expedicao-modal">
+      <header><div><p class="eyebrow">EXPEDIÇÃO</p><h2 id="expedicaoTitle">Expedição</h2></div><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></header>
+      <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p>As funcionalidades de expedição serão incluídas nas próximas etapas.</p></div>
+      <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
+    </section>
+  </dialog>
   <dialog id="metasDialog" aria-labelledby="metasTitle">
     <section class="modal xlarge metas-modal" id="metasModalSection">
       <header>
@@ -497,7 +506,7 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261223-01"></script>
+  <script src="/painel-assets/app.js?v=20261228-01"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
