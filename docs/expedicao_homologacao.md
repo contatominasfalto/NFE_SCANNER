@@ -15,3 +15,7 @@ Expedição passa a ser um grupo expansível, seguindo o padrão de Meta e Relat
 Contém Exp-PRU e Relatório-PRU, nessa ordem. Ambos compartilham a permissão
 expedicao e abrem suas telas iniciais identificadas pelo nome da área. Esta
 etapa organiza a navegação, sem adicionar operações ou relatórios de negócio.
+
+As duas telas sempre abrem maximizadas ao clicar nos submenus, mesmo após
+restaurar e fechar anteriormente. O botão do cabeçalho alterna entre a tela
+maximizada e a janela restaurada, seguindo o padrão dos demais módulos.

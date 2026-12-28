@@ -126,6 +126,7 @@ async function openExpedicao(title){
             $("expedicaoTitle").textContent=title;
             $("expedicaoEyebrow").textContent=isExpPru?"EXPEDIÇÃO · PRU":"RELATÓRIO · PRU";
             $("expedicaoDescription").textContent=isExpPru?"As funcionalidades de expedição PRU serão incluídas nas próximas etapas.":"As funcionalidades do relatório PRU serão incluídas nas próximas etapas.";
+            setModalMaximized("expedicaoModalSection",true);
             $("expedicaoDialog").showModal();
         }
     }catch(error){toast(error.message,true);}
