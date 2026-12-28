@@ -24,3 +24,10 @@ Exp-PRU inclui Data inicial e Data final logo abaixo do cabeçalho, com campos
 de calendário no padrão visual do painel. Nesta etapa são apenas campos
 visuais: sem valores padrão, filtros, consultas, validação de intervalo ou
 gravação. Não aparecem em Relatório-PRU.
+
+A barra de Exp-PRU também contém Pesquisar, Salvar e Refresh, conforme a
+montagem visual solicitada. A pesquisa permanece apenas como campo de entrada
+enquanto não há tabela/colunas/fonte de dados definidas. Salvar e Refresh
+ficam desabilitados, com indicação de ausência de alterações/dados; nenhuma
+gravação ou consulta fictícia é executada. A ligação desses controles às
+operações da tabela depende da definição das próximas etapas.

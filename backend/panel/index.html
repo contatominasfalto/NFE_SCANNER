@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-03">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-04">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -409,6 +409,8 @@
       <div class="expedicao-period" id="expPruPeriod" hidden>
         <label for="expPruStartDate">Data inicial<input id="expPruStartDate" type="date"></label>
         <label for="expPruEndDate">Data final<input id="expPruEndDate" type="date"></label>
+        <label class="expedicao-search" for="expPruSearch">Pesquisar<input id="expPruSearch" type="search" maxlength="200" placeholder="Pesquisar em toda a tabela..." autocomplete="off"></label>
+        <div class="expedicao-actions"><button class="primary" id="expPruSave" type="button" disabled title="Nenhuma alteração para salvar">Salvar</button><button class="secondary" id="expPruRefresh" type="button" disabled title="Nenhum dado para atualizar">↻ Refresh</button></div>
       </div>
       <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades de expedição PRU serão incluídas nas próximas etapas.</p></div>
       <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
