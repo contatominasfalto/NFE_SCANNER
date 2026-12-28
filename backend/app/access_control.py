@@ -7,7 +7,7 @@ PROFILE_ADMIN = "admin"
 PROFILE_STANDARD = "user"
 PROFILE_VIEWER = "viewer"
 VALID_PROFILES = {PROFILE_ADMIN, PROFILE_STANDARD, PROFILE_VIEWER}
-MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report")
+MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "expedicao")
 DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe"}
 PROFILE_LABELS = {PROFILE_ADMIN: "Admin", PROFILE_STANDARD: "Standard", PROFILE_VIEWER: "Viewer"}
 DEFAULT_MODULES = {
@@ -18,6 +18,7 @@ DEFAULT_MODULES = {
 # Marcador interno: distingue listas antigas (acesso inicial liberado) de uma
 # desativacao explicita posterior, sem migracao ou atualizacao em massa de usuarios.
 WHATSAPP_DISABLED = "!whatsapp_report"
+ADMIN_MODULES_CUSTOM = "!admin_modules_custom"
 PROTECTED_USERS = {"adm", "bipe", "viewer_user"}
 
 
@@ -43,10 +44,12 @@ def parse_modules(raw: str | list[str] | None, role: str) -> set[str]:
     return modules
 
 
-def serialize_modules(values: list[str] | set[str]) -> str:
+def serialize_modules(values: list[str] | set[str], *, custom_admin: bool = False) -> str:
     modules = {value for value in values if value in MODULES}
     if "whatsapp_report" not in modules:
         modules.add(WHATSAPP_DISABLED)
+    if custom_admin:
+        modules.add(ADMIN_MODULES_CUSTOM)
     return json.dumps(sorted(modules), ensure_ascii=False)
 
 
@@ -56,11 +59,18 @@ def is_protected_user(username: str | None) -> bool:
 
 def effective_modules(user) -> set[str]:
     role = normalize_profile(getattr(user, "role", None))
-    selected = parse_modules(getattr(user, "module_access", None), role)
+    raw = getattr(user, "module_access", None)
+    selected = parse_modules(raw, role)
     if role == PROFILE_ADMIN:
-        # O novo modulo pode ser personalizado tambem para Admin; os demais
-        # privilegios administrativos e as contas protegidas permanecem intactos.
-        return (set(MODULES) - {"whatsapp_report"}) | (selected & {"whatsapp_report"})
+        try:
+            values = json.loads(raw) if isinstance(raw, str) else raw
+        except (TypeError, ValueError):
+            values = None
+        root = (getattr(user, "username", "") or "").strip().casefold() == "adm"
+        # Listas legadas nunca restringiram Admin. Somente uma selecao salva
+        # explicitamente ativa a personalizacao; adm continua protegido.
+        if root or not isinstance(values, list) or ADMIN_MODULES_CUSTOM not in values:
+            return (set(MODULES) - {"whatsapp_report"}) | (selected & {"whatsapp_report"})
     return selected
 
 
@@ -83,6 +93,8 @@ def has_access(user, module: str, action: str = "view") -> bool:
 
 def request_scope(path: str, method: str) -> tuple[str, str] | None:
     action = "view" if method.upper() == "GET" else "operate"
+    if path.rstrip("/") == "/expedicao" or path.startswith("/expedicao/"):
+        return "expedicao", action
     if path.rstrip("/") == "/metas/recebimento/acompanhamento":
         return "whatsapp_report", action
     if path.startswith("/metas/"):

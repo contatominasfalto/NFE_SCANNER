@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261223-01">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-05">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -60,6 +60,13 @@
         <div class="nav-submenu" id="metasSubmenu" hidden>
           <button class="nav-item nav-subitem" id="openMetasExpedicao" type="button"><span>•</span> Expedição</button>
           <button class="nav-item nav-subitem" id="openMetasRecebimento" type="button"><span>•</span> Recebimento</button>
+        </div>
+      </div>
+      <div class="nav-group" id="expedicaoMenu" hidden>
+        <button class="nav-item nav-group-toggle" id="expedicaoMenuToggle" type="button" aria-expanded="false" aria-controls="expedicaoSubmenu"><span aria-hidden="true">⇥</span><span class="nav-label">Expedição</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+        <div class="nav-submenu" id="expedicaoSubmenu" hidden>
+          <button class="nav-item nav-subitem" id="openExpPru" type="button"><span aria-hidden="true">•</span> Exp-PRU</button>
+          <button class="nav-item nav-subitem" id="openRelatorioPru" type="button"><span aria-hidden="true">•</span> Relatório-PRU</button>
         </div>
       </div>
       <a class="nav-item" id="openSwagger" href="/docs" target="_blank" hidden><span>↗</span> Swagger API</a>
@@ -193,6 +200,7 @@
           <label class="module-option"><input type="checkbox" name="billingModule" value="notes"><span><strong>Notas Fiscais</strong><small>Consulta e operação de notas</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="reports"><span><strong>Relatório Standard</strong><small>Indicadores operacionais</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tme"><span><strong>Relatório TME</strong><small>Intervalo entre emissões</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tmac"><span><strong>Relatório TMAC</strong><small>Tempo até o recebimento</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphb"><span><strong>Relatório TPHB</strong><small>Toneladas por hora bipada</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphe"><span><strong>Relatório TPHE</strong><small>Toneladas por hora emitida</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="users"><span><strong>Usuários</strong><small>Gestão de acessos</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="audit"><span><strong>Rastreabilidade</strong><small>Histórico de alterações</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="swagger"><span><strong>Swagger API</strong><small>Documentação dos endpoints</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="metas"><span><strong>Metas</strong><small>Planejamento de expedição e recebimento</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="whatsapp_report"><span><strong>Relatório WhatsApp</strong><small>Gerar e copiar o acompanhamento diário</small></span></label>
+          <label class="module-option"><input type="checkbox" name="billingModule" value="expedicao"><span><strong>Expedição</strong><small>Acesso ao módulo de expedição</small></span></label>
         </fieldset>
       </form>
       <section class="users-list-panel"><div class="users-list-title"><div><h3>Usuários cadastrados</h3><p>Consulte perfil, situação e permissões de acesso.</p></div></div><div class="users-list-heading"><span>Usuário</span><span>Perfil</span><span>Situação</span><span>Módulos permitidos</span><span>Ações</span></div><div class="billing-list" id="billingList"></div></section>
@@ -395,6 +403,24 @@
       <footer><button class="secondary" type="button" data-close="tpheDialog">Fechar</button></footer>
     </section>
   </dialog>
+  <dialog id="expedicaoDialog" aria-labelledby="expedicaoTitle">
+    <section class="modal wide expedicao-modal" id="expedicaoModalSection">
+      <header><div><p class="eyebrow" id="expedicaoEyebrow">EXPEDIÇÃO · PRU</p><h2 id="expedicaoTitle">Exp-PRU</h2></div><div class="modal-actions"><button class="icon-button" type="button" data-maximize="expedicaoModalSection" aria-label="Maximizar relatório" title="Maximizar relatório" aria-pressed="false">□</button><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></div></header>
+      <div class="expedicao-period" id="expPruPeriod" hidden>
+        <label for="expPruStartDate">Data inicial<input id="expPruStartDate" type="date"></label>
+        <label for="expPruEndDate">Data final<input id="expPruEndDate" type="date"></label>
+        <label class="expedicao-search" for="expPruSearch">Pesquisar<input id="expPruSearch" type="search" maxlength="200" placeholder="Pesquisar em toda a tabela..." autocomplete="off"></label>
+        <div class="expedicao-actions"><button class="primary" id="expPruSave" type="button" disabled title="Nenhuma alteração para salvar">Salvar</button><button class="secondary" id="expPruRefresh" type="button" disabled title="Nenhum dado para atualizar">↻ Refresh</button></div>
+      </div>
+      <div class="expedicao-period report-pru-period" id="reportPruPeriod" hidden>
+        <label for="reportPruStartDate">Data inicial<input id="reportPruStartDate" type="date"></label>
+        <label for="reportPruEndDate">Data final<input id="reportPruEndDate" type="date"></label>
+        <button class="primary" id="reportPruSearch" type="button" disabled title="Pesquisa ainda não disponível">Pesquisar</button>
+      </div>
+      <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades de expedição PRU serão incluídas nas próximas etapas.</p></div>
+      <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
+    </section>
+  </dialog>
   <dialog id="metasDialog" aria-labelledby="metasTitle">
     <section class="modal xlarge metas-modal" id="metasModalSection">
       <header>
@@ -497,7 +523,7 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261223-01"></script>
+  <script src="/painel-assets/app.js?v=20261228-06"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>
