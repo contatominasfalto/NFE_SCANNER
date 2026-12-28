@@ -8,3 +8,10 @@
 - Sem alterações de esquema, migrações, notas, metas ou contas protegidas.
 
 Validações: perfis padrão e listas antigas de módulos, concessão/revogação independente de Metas, bloqueio no backend e no frontend, persistência no cadastro/edição, ordem do menu e layout desktop/celular. Testes usam banco isolado em memória, sem importar app.main ou carregar .env. Publicação inicial somente em dev_testes.
+
+## Submenus
+
+Expedição passa a ser um grupo expansível, seguindo o padrão de Meta e Relatórios.
+Contém Exp-PRU e Relatório-PRU, nessa ordem. Ambos compartilham a permissão
+expedicao e abrem suas telas iniciais identificadas pelo nome da área. Esta
+etapa organiza a navegação, sem adicionar operações ou relatórios de negócio.

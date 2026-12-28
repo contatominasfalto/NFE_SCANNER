@@ -62,7 +62,13 @@
           <button class="nav-item nav-subitem" id="openMetasRecebimento" type="button"><span>•</span> Recebimento</button>
         </div>
       </div>
-      <button class="nav-item" id="openExpedicao" type="button" title="Expedição" hidden><span aria-hidden="true">⇥</span> Expedição</button>
+      <div class="nav-group" id="expedicaoMenu" hidden>
+        <button class="nav-item nav-group-toggle" id="expedicaoMenuToggle" type="button" aria-expanded="false" aria-controls="expedicaoSubmenu"><span aria-hidden="true">⇥</span><span class="nav-label">Expedição</span><span class="nav-chevron" aria-hidden="true">›</span></button>
+        <div class="nav-submenu" id="expedicaoSubmenu" hidden>
+          <button class="nav-item nav-subitem" id="openExpPru" type="button"><span aria-hidden="true">•</span> Exp-PRU</button>
+          <button class="nav-item nav-subitem" id="openRelatorioPru" type="button"><span aria-hidden="true">•</span> Relatório-PRU</button>
+        </div>
+      </div>
       <a class="nav-item" id="openSwagger" href="/docs" target="_blank" hidden><span>↗</span> Swagger API</a>
     </nav>    
     <div class="connection"><i></i><span>Atualização automática ativa</span></div>
@@ -399,8 +405,8 @@
   </dialog>
   <dialog id="expedicaoDialog" aria-labelledby="expedicaoTitle">
     <section class="modal wide expedicao-modal">
-      <header><div><p class="eyebrow">EXPEDIÇÃO</p><h2 id="expedicaoTitle">Expedição</h2></div><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></header>
-      <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p>As funcionalidades de expedição serão incluídas nas próximas etapas.</p></div>
+      <header><div><p class="eyebrow" id="expedicaoEyebrow">EXPEDIÇÃO · PRU</p><h2 id="expedicaoTitle">Exp-PRU</h2></div><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></header>
+      <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades de expedição PRU serão incluídas nas próximas etapas.</p></div>
       <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
     </section>
   </dialog>
@@ -506,7 +512,7 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261228-01"></script>
+  <script src="/painel-assets/app.js?v=20261228-02"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>

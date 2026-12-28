@@ -38,8 +38,8 @@ function applyAccessRules(){
 	if(!hasGroupedReport)setReportsMenuOpen(false);
 	setVisible("openAudit",p.audit);
 	setVisible("metasMenu",p.metas);
-	setVisible("openExpedicao",p.expedicao);
-	if(!p.expedicao)closeDialog("expedicaoDialog");
+	setVisible("expedicaoMenu",p.expedicao);
+	if(!p.expedicao){setExpedicaoMenuOpen(false);closeDialog("expedicaoDialog");}
 	setVisible("recebimentoWhatsApp",p.whatsapp_report);
 	if(!p.metas){$("metasSubmenu").hidden=true;$("metasMenuToggle").setAttribute("aria-expanded","false");}
 	setVisible("openSwagger",p.swagger);
@@ -108,20 +108,35 @@ function setBillingModules(modules){const admin=$("billingRole").value==="admin"
 function renderFaturistas(){const labels={notes:"Notas Fiscais",reports:"Relatórios",tme:"TME",tmac:"TMAC",tphb:"TPHB",tphe:"TPHE",users:"Usuários",audit:"Rastreabilidade",swagger:"Swagger API",metas:"Metas",whatsapp_report:"Relatório WhatsApp",expedicao:"Expedição"},canManage=getPermissions().usersManage;$("billingList").innerHTML=faturistas.map(f=>{const system=f.nome.toLowerCase()==="adm"||f.nome==="BIPE",actions=!canManage?'<span class="user-action-note">Somente visualização</span>':system?'<span class="user-action-note protected">Conta protegida</span>':`<button class="secondary" onclick="editBilling(${f.id})">Editar</button><button class="secondary" onclick="toggleBilling(${f.id},${!f.ativo})">${f.ativo?"Desativar":"Reativar"}</button><button class="danger" onclick="deleteBilling(${f.id})">Excluir</button>`,modules=(f.modulos||[]).map(module=>`<span class="user-module-chip">${esc(labels[module]||module)}</span>`).join("")||'<span class="user-module-empty">Nenhum módulo</span>';return`<article class="user-row ${f.ativo?"":"inactive"}"><div class="user-identity"><strong>${esc(f.nome)}</strong><small>${system?"Conta do sistema":"Conta de acesso"}</small></div><div><span class="billing-profile profile-${esc(f.role)}">${esc(PROFILE_NAMES[f.role]||f.role)}</span></div><div><span class="user-status ${f.ativo?"active":"disabled"}"><i></i>${f.ativo?"Ativo":"Desativado"}</span></div><div class="user-modules">${modules}</div><div class="user-actions">${actions}</div></article>`}).join("")}
 function setBillingFormMode(mode,faturista=null){$("billingForm").hidden=!getPermissions().usersManage;if(!getPermissions().usersManage)return;const editing=mode==="edit",role=editing?faturista?.role:"user";$("billingId").value=editing?faturista?.id:"";$("billingName").value=editing?faturista?.nome:"";$("billingName").readOnly=editing;$("billingName").required=!editing;$("billingPassword").value="";$("billingPassword").required=!editing;$("billingRole").value=role;$("billingRole").disabled=editing&&faturista?.nome==="viewer_user";setBillingModules(editing?faturista?.modulos:PROFILE_DEFAULT_MODULES[role]);$("billingFormTitle").textContent=editing?`Editar ${faturista?.nome}`:"Novo usuário";$("billingFormHint").textContent=editing?"Ajuste o perfil, a senha ou os módulos permitidos para esta conta.":"Informe as credenciais, escolha um perfil e confirme os módulos permitidos.";$("billingSubmit").textContent=editing?"Salvar alterações":"＋ Cadastrar usuário"}
 function setModalMaximized(targetId,maximized){const target=$(targetId);if(!target)return;target.classList.toggle("maximized",maximized);document.querySelectorAll(`[data-maximize="${targetId}"]`).forEach(btn=>{btn.setAttribute("aria-pressed",String(maximized));btn.setAttribute("aria-label",maximized?"Restaurar relatório":"Maximizar relatório");btn.title=maximized?"Restaurar relatório":"Maximizar relatório";btn.textContent=maximized?"❐":"□"})}
-async function openExpedicao(){
+function setExpedicaoMenuOpen(open){
+    const expanded=Boolean(open&&!$("expedicaoMenu").hidden&&getPermissions().expedicao);
+    $("expedicaoSubmenu").hidden=!expanded;
+    $("expedicaoMenuToggle").setAttribute("aria-expanded",String(expanded));
+    $("expedicaoMenu").classList.toggle("open",expanded);
+}
+async function openExpedicao(title){
     if(!getPermissions().expedicao){toast("Acesso não autorizado ao módulo Expedição.",true);return;}
-    const button=$("openExpedicao");
-    button.disabled=true;
+    const buttons=[$("openExpPru"),$("openRelatorioPru")];
+    if(buttons.some(button=>button.disabled))return;
+    buttons.forEach(button=>button.disabled=true);
     try{
         await api("/expedicao/",{cache:"no-store"});
-        if(getPermissions().expedicao&&!$("expedicaoDialog").open)$("expedicaoDialog").showModal();
+        if(getPermissions().expedicao&&!$("expedicaoDialog").open){
+            const isExpPru=title==="Exp-PRU";
+            $("expedicaoTitle").textContent=title;
+            $("expedicaoEyebrow").textContent=isExpPru?"EXPEDIÇÃO · PRU":"RELATÓRIO · PRU";
+            $("expedicaoDescription").textContent=isExpPru?"As funcionalidades de expedição PRU serão incluídas nas próximas etapas.":"As funcionalidades do relatório PRU serão incluídas nas próximas etapas.";
+            $("expedicaoDialog").showModal();
+        }
     }catch(error){toast(error.message,true);}
-    finally{button.disabled=false;}
+    finally{buttons.forEach(button=>button.disabled=false);}
 }
 function closeDialog(id){const dialog=$(id);if(dialog?.open){dialog.close()}if(id==="reportsDialog")setModalMaximized("reportsModalSection",false);if(id==="tmeDialog")setModalMaximized("tmeModalSection",false);if(id==="tmacDialog")setModalMaximized("tmacModalSection",false);if(id==="tphbDialog")setModalMaximized("tphbModalSection",false);if(id==="tpheDialog")setModalMaximized("tpheModalSection",false);if(id==="faturistasDialog")setModalMaximized("usersModalSection",false)}
 document.querySelectorAll("[data-close]").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();const target=btn.dataset.close;if(target){closeDialog(target)}}));
 document.querySelectorAll("[data-maximize]").forEach(btn=>btn.addEventListener("click",e=>{e.preventDefault();const target=$(btn.dataset.maximize);if(target)setModalMaximized(btn.dataset.maximize,!target.classList.contains("maximized"))}));
-$("openExpedicao").onclick=openExpedicao;
+$("expedicaoMenuToggle").onclick=()=>{if(document.body.classList.contains("sidebar-collapsed"))setSidebarCollapsed(false);setExpedicaoMenuOpen($("expedicaoMenuToggle").getAttribute("aria-expanded")!=="true");};
+$("openExpPru").onclick=()=>openExpedicao("Exp-PRU");
+$("openRelatorioPru").onclick=()=>openExpedicao("Relatório-PRU");
 function fillNote(n,mode="edit"){fields.forEach(k=>{const el=$(k);let v=n[k]??"";if(k==="data_emissao"&&v)v=v.slice(0,16);el.value=v});const faturistaSelect=$("faturista"),faturistaValue=mode==="edit"?(n.faturista||"BIPE"):(currentUser?.username||n.faturista||"BIPE");if(faturistaValue&&![...faturistaSelect.options].some(o=>o.value===faturistaValue)){faturistaSelect.insertAdjacentHTML("beforeend",`<option>${esc(faturistaValue)}</option>`)}faturistaSelect.value=faturistaValue;$("noteId").value=mode==="edit"?n.id:"";$("noteMode").textContent=mode==="edit"?"EDIÇÃO DE NOTA":"CONFERÊNCIA DA LEITURA";$("noteTitle").textContent=mode==="edit"?`Editar NF ${n.numero_nf}`:"Conferir nota fiscal";$("noteDialog").showModal()}
 window.editNote=id=>fillNote(notes.find(n=>n.id===id));
 async function downloadReport(params,name){try{const r=await fetch(`/relatorio/?${params}` ,{method:"POST"});if(!r.ok){const data=await r.json();throw new Error(data.detail||`Erro ${r.status}`)}const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}catch(e){toast(e.message,true)}}
