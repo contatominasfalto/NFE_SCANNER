@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from datetime import datetime
 from typing import Literal, Optional
 
-ModuleCode = Literal["notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "expedicao"]
+ModuleCode = Literal["notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "exp_pru", "relatorio_pru", "expedicao"]
 
 class Local(str, Enum):
     CDMA = "CDMA"

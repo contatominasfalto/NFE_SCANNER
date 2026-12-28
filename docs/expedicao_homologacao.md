@@ -1,5 +1,23 @@
 # Expedição - etapa inicial, 28/12/2026
 
+## Atualização: permissões independentes por submenu
+
+A Gestão de usuários oferece **Expedição/Exp-PRU** (`exp_pru`) e
+**Expedição/Relatório-PRU** (`relatorio_pru`) no lugar da seleção única.
+Cada seleção controla seu submenu e sua rota autenticada:
+`/expedicao/exp-pru/` e `/expedicao/relatorio-pru/`.
+O menu pai aparece se pelo menos um estiver autorizado. Sem nenhum, fica oculto.
+
+Listas antigas contendo `expedicao` são interpretadas como acesso aos dois,
+sem alterar os registros existentes. Ao salvar a edição, são gravadas somente
+as permissões individuais escolhidas. Admin continua com ambos por padrão,
+respeitando a seleção personalizada e a proteção de `adm`.
+
+Sem migração de banco ou alteração nas regras e campos das telas PRU.
+Esta atualização será homologada antes da promoção para produção.
+
+## Histórico da montagem inicial
+
 - Novo menu Expedição abaixo de Meta e antes de Swagger API.
 - Módulo independente `expedicao`, separado das metas de expedição.
 - Perfil Admin (incluindo adm) recebe acesso por padrão, mantendo os privilégios administrativos existentes. Standard, Viewer e BIPE não recebem o novo acesso automaticamente.

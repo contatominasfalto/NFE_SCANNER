@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id);let notes=[],faturistas=[],filtered=[],refreshing=false,filterProcessing=false,searchTimer=null,confirmCallback=null,pendingDeleteId=null,currentUser=null,tablePage=1,tablePageSize=100,tmeChart=null,tmacChart=null,tmacDetailChart=null;const throughputCharts={};
 const SHOW_USER_FILTER=false;
-const PROFILE_DEFAULT_MODULES={admin:["notes","reports","tme","tmac","tphb","tphe","users","audit","swagger","metas","whatsapp_report","expedicao"],user:["notes","reports","tphb","tphe","whatsapp_report"],viewer:["notes","reports","tme","tmac","tphb","tphe","whatsapp_report"]};
+const PROFILE_DEFAULT_MODULES={admin:["notes","reports","tme","tmac","tphb","tphe","users","audit","swagger","metas","whatsapp_report","exp_pru","relatorio_pru"],user:["notes","reports","tphb","tphe","whatsapp_report"],viewer:["notes","reports","tme","tmac","tphb","tphe","whatsapp_report"]};
 const PROFILE_NAMES={admin:"Admin",user:"Standard",viewer:"Viewer"};
 const fields=["numero_nf","serie","data_emissao","cnpj_fornecedor","nome_fornecedor","valor_total","chave_acesso","local","produto","quantidade","transportador","faturista","lider_operacional","observacao"];
 const money=v=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(v||0);
@@ -39,6 +39,8 @@ function applyAccessRules(){
 	setVisible("openAudit",p.audit);
 	setVisible("metasMenu",p.metas);
 	setVisible("expedicaoMenu",p.expedicao);
+	setVisible("openExpPru",p.exp_pru);
+	setVisible("openRelatorioPru",p.relatorio_pru);
 	if(!p.expedicao){setExpedicaoMenuOpen(false);closeDialog("expedicaoDialog");}
 	setVisible("recebimentoWhatsApp",p.whatsapp_report);
 	if(!p.metas){$("metasSubmenu").hidden=true;$("metasMenuToggle").setAttribute("aria-expanded","false");}
@@ -105,7 +107,7 @@ $("emptyState").hidden=filtered.length>0;renderMobileNotes(page.rows);renderPagi
 function renderBillingOptions(){const active=faturistas.length?faturistas.filter(f=>f.ativo&&f.role!=="admin"):[...new Set(notes.map(n=>n.faturista).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(nome=>({nome,ativo:true})),current=$("billingFilter").value;$("billingFilter").innerHTML='<option value="">Usuários</option>'+active.map(f=>`<option>${esc(f.nome)}</option>`).join("");$("billingFilter").value=current;$("faturista").innerHTML=active.map(f=>`<option>${esc(f.nome)}</option>`).join("")}
 function billingModules(){return[...document.querySelectorAll('[name="billingModule"]:checked')].map(input=>input.value)}
 function setBillingModules(modules){document.querySelectorAll('[name="billingModule"]').forEach(input=>{input.checked=(modules||[]).includes(input.value);input.disabled=false})}
-function renderFaturistas(){const labels={notes:"Notas Fiscais",reports:"Relatórios",tme:"TME",tmac:"TMAC",tphb:"TPHB",tphe:"TPHE",users:"Usuários",audit:"Rastreabilidade",swagger:"Swagger API",metas:"Metas",whatsapp_report:"Relatório WhatsApp",expedicao:"Expedição"},canManage=getPermissions().usersManage;$("billingList").innerHTML=faturistas.map(f=>{const system=f.nome.toLowerCase()==="adm"||f.nome==="BIPE",actions=!canManage?'<span class="user-action-note">Somente visualização</span>':system?'<span class="user-action-note protected">Conta protegida</span>':`<button class="secondary" onclick="editBilling(${f.id})">Editar</button><button class="secondary" onclick="toggleBilling(${f.id},${!f.ativo})">${f.ativo?"Desativar":"Reativar"}</button><button class="danger" onclick="deleteBilling(${f.id})">Excluir</button>`,modules=(f.modulos||[]).map(module=>`<span class="user-module-chip">${esc(labels[module]||module)}</span>`).join("")||'<span class="user-module-empty">Nenhum módulo</span>';return`<article class="user-row ${f.ativo?"":"inactive"}"><div class="user-identity"><strong>${esc(f.nome)}</strong><small>${system?"Conta do sistema":"Conta de acesso"}</small></div><div><span class="billing-profile profile-${esc(f.role)}">${esc(PROFILE_NAMES[f.role]||f.role)}</span></div><div><span class="user-status ${f.ativo?"active":"disabled"}"><i></i>${f.ativo?"Ativo":"Desativado"}</span></div><div class="user-modules">${modules}</div><div class="user-actions">${actions}</div></article>`}).join("")}
+function renderFaturistas(){const labels={notes:"Notas Fiscais",reports:"Relatórios",tme:"TME",tmac:"TMAC",tphb:"TPHB",tphe:"TPHE",users:"Usuários",audit:"Rastreabilidade",swagger:"Swagger API",metas:"Metas",whatsapp_report:"Relatório WhatsApp",exp_pru:"Expedição/Exp-PRU",relatorio_pru:"Expedição/Relatório-PRU"},canManage=getPermissions().usersManage;$("billingList").innerHTML=faturistas.map(f=>{const system=f.nome.toLowerCase()==="adm"||f.nome==="BIPE",actions=!canManage?'<span class="user-action-note">Somente visualização</span>':system?'<span class="user-action-note protected">Conta protegida</span>':`<button class="secondary" onclick="editBilling(${f.id})">Editar</button><button class="secondary" onclick="toggleBilling(${f.id},${!f.ativo})">${f.ativo?"Desativar":"Reativar"}</button><button class="danger" onclick="deleteBilling(${f.id})">Excluir</button>`,modules=(f.modulos||[]).map(module=>`<span class="user-module-chip">${esc(labels[module]||module)}</span>`).join("")||'<span class="user-module-empty">Nenhum módulo</span>';return`<article class="user-row ${f.ativo?"":"inactive"}"><div class="user-identity"><strong>${esc(f.nome)}</strong><small>${system?"Conta do sistema":"Conta de acesso"}</small></div><div><span class="billing-profile profile-${esc(f.role)}">${esc(PROFILE_NAMES[f.role]||f.role)}</span></div><div><span class="user-status ${f.ativo?"active":"disabled"}"><i></i>${f.ativo?"Ativo":"Desativado"}</span></div><div class="user-modules">${modules}</div><div class="user-actions">${actions}</div></article>`}).join("")}
 function setBillingFormMode(mode,faturista=null){$("billingForm").hidden=!getPermissions().usersManage;if(!getPermissions().usersManage)return;const editing=mode==="edit",role=editing?faturista?.role:"user";$("billingId").value=editing?faturista?.id:"";$("billingName").value=editing?faturista?.nome:"";$("billingName").readOnly=editing;$("billingName").required=!editing;$("billingPassword").value="";$("billingPassword").required=!editing;$("billingPassword").placeholder=editing?"Deixe em branco para manter a senha":"Mínimo de 6 caracteres";$("billingRole").value=role;$("billingRole").disabled=editing&&faturista?.nome==="viewer_user";setBillingModules(editing?faturista?.modulos:PROFILE_DEFAULT_MODULES[role]);$("billingFormTitle").textContent=editing?`Editar ${faturista?.nome}`:"Novo usuário";$("billingFormHint").textContent=editing?"Ajuste o perfil, a senha ou os módulos permitidos para esta conta.":"Informe as credenciais, escolha um perfil e confirme os módulos permitidos.";$("billingSubmit").textContent=editing?"Salvar alterações":"＋ Cadastrar usuário"}
 function setModalMaximized(targetId,maximized){const target=$(targetId);if(!target)return;target.classList.toggle("maximized",maximized);document.querySelectorAll(`[data-maximize="${targetId}"]`).forEach(btn=>{btn.setAttribute("aria-pressed",String(maximized));btn.setAttribute("aria-label",maximized?"Restaurar relatório":"Maximizar relatório");btn.title=maximized?"Restaurar relatório":"Maximizar relatório";btn.textContent=maximized?"❐":"□"})}
 function setExpedicaoMenuOpen(open){
@@ -115,14 +117,14 @@ function setExpedicaoMenuOpen(open){
     $("expedicaoMenu").classList.toggle("open",expanded);
 }
 async function openExpedicao(title){
-    if(!getPermissions().expedicao){toast("Acesso não autorizado ao módulo Expedição.",true);return;}
+    const isExpPru=title==="Exp-PRU",module=isExpPru?"exp_pru":"relatorio_pru";
+    if(!getPermissions()[module]){toast("Acesso não autorizado ao módulo Expedição.",true);return;}
     const buttons=[$("openExpPru"),$("openRelatorioPru")];
     if(buttons.some(button=>button.disabled))return;
     buttons.forEach(button=>button.disabled=true);
     try{
-        await api("/expedicao/",{cache:"no-store"});
-        if(getPermissions().expedicao&&!$("expedicaoDialog").open){
-            const isExpPru=title==="Exp-PRU";
+        await api(isExpPru?"/expedicao/exp-pru/":"/expedicao/relatorio-pru/",{cache:"no-store"});
+        if(getPermissions()[module]&&!$("expedicaoDialog").open){
             $("expPruPeriod").hidden=!isExpPru;
             $("reportPruPeriod").hidden=isExpPru;
             $("expedicaoTitle").textContent=title;
