@@ -479,6 +479,7 @@ body:has(#auditDialog[open]){overflow:hidden}
 .pru-status{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;flex-shrink:0}
 .pru-status.error{color:var(--danger)}
 .pru-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:12px;flex-shrink:0}
+#pruPageSummary{font-size:115%;line-height:1.5}
 .pru-pagination>div{display:flex;align-items:center;gap:10px}
 @media(max-width:700px){.pru-pagination{align-items:flex-start;flex-direction:column}.pru-pagination>div{width:100%;justify-content:space-between}}
 #expedicaoDialog:has(.maximized){position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
