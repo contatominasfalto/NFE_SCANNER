@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-08">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-09">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -411,7 +411,7 @@
         <label for="expPruStartDate">Data inicial<input id="expPruStartDate" type="date"></label>
         <label for="expPruEndDate">Data final<input id="expPruEndDate" type="date"></label>
         <label class="expedicao-search" for="expPruSearch">Pesquisar<input id="expPruSearch" type="search" maxlength="200" placeholder="Pesquisar em toda a tabela..." autocomplete="off"></label>
-        <div class="expedicao-actions"><button class="primary" id="expPruSave" type="button" disabled title="Nenhuma alteração para salvar">Salvar</button><button class="secondary" id="expPruRefresh" type="button" disabled title="Nenhum dado para atualizar">↻ Refresh</button></div>
+        <div class="expedicao-actions"><button class="secondary" id="expPruDiscard" type="button" hidden>Descartar alterações</button><button class="primary" id="expPruSave" type="button" disabled title="Nenhuma alteração para salvar">Salvar</button><button class="secondary" id="expPruRefresh" type="button" disabled title="Nenhum dado para atualizar">↻ Refresh</button></div>
       </div>
       <div class="expedicao-period report-pru-period" id="reportPruPeriod" hidden>
         <label for="reportPruStartDate">Data inicial<input id="reportPruStartDate" type="date"></label>
@@ -420,16 +420,19 @@
       </div>
       <div class="expedicao-table-wrap" id="expPruTableWrap" hidden>
         <table class="expedicao-table" aria-label="Registros de Exp-PRU">
-          <thead><tr><th scope="col" class="expedicao-select">Select</th></tr></thead>
+          <thead id="expPruTableHead"><tr><th scope="col" class="expedicao-select">Select</th></tr></thead>
           <tbody id="expPruTableBody"></tbody>
         </table>
         <p class="expedicao-table-empty" id="expPruTableEmpty">Nenhum registro disponível.</p>
       </div>
-      <!-- Modelo de linha para a futura carga de dados; nao cria registros ficticios. -->
-      <template id="expPruRowTemplate">
-        <tr><td class="expedicao-select"><input type="checkbox" name="expPruSelected" aria-label="Selecionar registro para Relatório-PRU"></td></tr>
-      </template>
-      <div class="expedicao-empty" id="reportPruEmpty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades do relatório PRU serão incluídas nas próximas etapas.</p></div>
+      <div class="expedicao-table-wrap" id="reportPruTableWrap" hidden>
+        <table class="expedicao-table" aria-label="Movimentos selecionados para Relatório-PRU">
+          <thead id="reportPruTableHead"></thead><tbody id="reportPruTableBody"></tbody>
+        </table>
+        <p class="expedicao-table-empty" id="reportPruTableEmpty">Nenhum movimento selecionado e salvo neste período.</p>
+      </div>
+      <div class="pru-status" id="pruStatus" role="status" aria-live="polite"></div>
+      <div class="pru-pagination"><span id="pruPageSummary"></span><div><button class="secondary" id="pruPrevious" type="button">Anterior</button><span id="pruPageNumber"></span><button class="secondary" id="pruNext" type="button">Próxima</button></div></div>
       <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
     </section>
   </dialog>
@@ -535,7 +538,8 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261228-08"></script>
+  <script src="/painel-assets/app.js?v=20261228-09"></script>
+  <script src="/painel-assets/exp_pru.js?v=20261228-09"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>

@@ -128,12 +128,12 @@ async function openExpedicao(title){
             $("expPruPeriod").hidden=!isExpPru;
             $("reportPruPeriod").hidden=isExpPru;
             $("expPruTableWrap").hidden=!isExpPru;
-            $("reportPruEmpty").hidden=isExpPru;
+            $("reportPruTableWrap").hidden=isExpPru;
             $("expedicaoTitle").textContent=title;
             $("expedicaoEyebrow").textContent=isExpPru?"EXPEDIÇÃO · PRU":"RELATÓRIO · PRU";
-            $("expedicaoDescription").textContent=isExpPru?"As funcionalidades de expedição PRU serão incluídas nas próximas etapas.":"As funcionalidades do relatório PRU serão incluídas nas próximas etapas.";
             setModalMaximized("expedicaoModalSection",true);
             $("expedicaoDialog").showModal();
+            if(window.Pru)await window.Pru.open(isExpPru);
         }
     }catch(error){toast(error.message,true);}
     finally{buttons.forEach(button=>button.disabled=false);}

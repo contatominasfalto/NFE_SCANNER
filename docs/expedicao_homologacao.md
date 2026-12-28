@@ -1,6 +1,13 @@
 # Expedição - etapa inicial, 28/12/2026
 
-## Estrutura da coluna Select
+## Integração atual
+
+A estrutura visual descrita no histórico abaixo foi substituída pela integração
+real. Consulte [expedicao_integracao_gate.md](expedicao_integracao_gate.md) para
+as regras atuais de listagem, seleção, Salvar, Refresh, bancos e configuração.
+As linhas agora são geradas com os dados da origem, sem template de demonstração.
+
+## Histórico: estrutura da coluna Select
 
 Exp-PRU apresenta uma tabela com a primeira coluna **Select**. O template
 `expPruRowTemplate` contém a caixa de seleção individual para cada futura linha,

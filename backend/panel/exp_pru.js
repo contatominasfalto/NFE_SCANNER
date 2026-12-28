@@ -1,0 +1,103 @@
+/* Integração PRU. A API decide permissões, período e instante de corte. */
+(()=>{
+  const pending=new Map(),views={exp:{page:1,pages:1,rows:[],total:0},report:{page:1,pages:1,rows:[],total:0}};
+  let active="exp",busy=false,writing=false,generation=0,searchTimer,owner=null;
+  const names={id:"ID",document:"Documento",entrancegatedate:"Entrada na portaria",truck:"Placa",product:"Produto",carrier:"Transportador",receiver:"Destinatário",weight:"Peso",weighttruck:"Peso do veículo",documentweight:"Peso do documento",weightdifference:"Diferença de peso",key:"Data",rfid:"RFID",relateddocumentcodes:"Documentos relacionados",entrancegateuser:"Usuário entrada",productlot:"Lote",address:"Endereço",sequencydaygate:"Sequência do dia",owner:"Proprietário",stockchangeweight:"Peso movimento estoque",processtype:"Tipo de processo",operationauthorizeduser:"Usuário autorização",operationauthorizeddate:"Data autorização",entrancebalancedate:"Entrada balança",entranceequipment:"Equipamento entrada",entrancewasautomatic:"Entrada automática",exitbalancedate:"Saída balança",exitequipment:"Equipamento saída",exitwasautomatic:"Saída automática",ticketsweight:"Peso tickets",integrationerpdocs:"Documentos ERP",importorigin:"Origem",dockey:"Chave documento",shipment:"Remessa",hasschedule:"Agendado",schedule:"Agendamento"};
+  // Pesos mantêm a unidade da KMM: não se presume kg ou TON sem contrato da origem.
+  const leading=["document","entrancegatedate","truck","product","weight","carrier","receiver"];
+  const writeAllowed=()=>!!getPermissions().exp_pru&&!!currentUser?.permissions?.actions?.operate;
+  const prefix=()=>active==="exp"?"expPru":"reportPru";
+  function status(text,error=false){$("pruStatus").textContent=text;$("pruStatus").classList.toggle("error",error);}
+  function controls(){
+    ["expPruStartDate","expPruEndDate","expPruSearch","reportPruStartDate","reportPruEndDate"].forEach(id=>$(id).disabled=busy);
+    document.querySelectorAll('#expedicaoDialog [data-close]').forEach(button=>button.disabled=writing);
+    $("expPruDiscard").hidden=!pending.size;$("expPruDiscard").disabled=busy;
+    $("expPruSave").disabled=busy||!writeAllowed()||!pending.size;
+    $("expPruSave").title=pending.size?`Salvar ${pending.size} alteração(ões)`:"Nenhuma alteração para salvar";
+    $("expPruRefresh").disabled=busy||!writeAllowed()||!!pending.size;
+    $("expPruRefresh").title=pending.size?"Salve as seleções antes de atualizar":"Atualizar movimentos desde ontem às 00:00";
+    $("reportPruSearch").disabled=busy||!getPermissions().relatorio_pru;
+    $("pruPrevious").disabled=busy||views[active].page<=1;
+    $("pruNext").disabled=busy||views[active].page>=views[active].pages;
+    document.querySelectorAll('#expPruTableBody input[type="checkbox"]').forEach(input=>input.disabled=busy||!writeAllowed());
+  }
+  function format(value){
+    if(value===null||value===undefined||value==="")return "—";
+    const text=String(value);
+    if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text))return issueDate(text);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(text))return text.split("-").reverse().join("/");
+    return text;
+  }
+  function render(data){
+    const pre=prefix(),view=views[active];
+    const cols=[...leading.filter(key=>data.colunas.includes(key)),...data.colunas.filter(key=>!leading.includes(key))];
+    $(pre+"TableHead").innerHTML=`<tr>${active==="exp"?'<th scope="col" class="expedicao-select">Select</th>':""}${cols.map(key=>`<th scope="col">${esc(names[key]||key)}</th>`).join("")}</tr>`;
+    $(pre+"TableBody").innerHTML=view.rows.map(row=>{
+      const selected=pending.has(row.id)?pending.get(row.id).selecionado:row.selecionado;
+      return `<tr>${active==="exp"?`<td class="expedicao-select"><input type="checkbox" name="expPruSelected" data-gate-id="${esc(row.id)}" aria-label="Selecionar documento ${esc(row.dados.document||row.id)}" ${selected?"checked":""}></td>`:""}${cols.map(key=>`<td title="${esc(format(row.dados[key]))}">${esc(format(row.dados[key]))}</td>`).join("")}</tr>`;
+    }).join("");
+    $(pre+"TableEmpty").hidden=!!view.rows.length;
+    $("pruPageSummary").textContent=`${view.total.toLocaleString("pt-BR")} registro(s)${pending.size?` · ${pending.size} alteração(ões) não salva(s)`:""}`;
+    $("pruPageNumber").textContent=`Página ${view.page} de ${view.pages}`;
+    controls();
+  }
+  async function load(page=1){
+    const ticket=++generation,viewName=active,pre=prefix();busy=true;controls();status("Consultando movimentos...");
+    const params=new URLSearchParams({pagina:String(page),por_pagina:"100"});
+    const start=$(pre+"StartDate").value,end=$(pre+"EndDate").value;
+    if(start)params.set("data_inicial",start);if(end)params.set("data_final",end);
+    if(active==="exp"&&$("expPruSearch").value.trim())params.set("busca",$("expPruSearch").value.trim());
+    try{
+      const data=await api(`/expedicao/${viewName==="exp"?"exp-pru":"relatorio-pru"}/movimentos/?${params}`,{cache:"no-store"});
+      if(ticket!==generation)return;
+      if(page>data.paginas){busy=false;return load(data.paginas);}
+      Object.assign(views[viewName],{rows:data.itens,total:data.total,page:data.pagina,pages:data.paginas});
+      if(!start)$(pre+"StartDate").value=data.inicio.slice(0,10);
+      if(!end)$(pre+"EndDate").value=data.fim.slice(0,10);
+      render(data);status(`Entrada na portaria: ${format(data.inicio)} até ${format(data.fim)} · horário de Brasília${pending.size?" · Há seleções aguardando Salvar.":""}`);
+    }catch(error){
+      if(ticket!==generation)return;
+      // Não deixar linhas antigas aparentarem pertencer ao novo período.
+      Object.assign(views[viewName],{rows:[],total:0,page:1,pages:1});
+      render({colunas:[]});status(error.message,true);
+    }finally{if(ticket===generation){busy=false;controls();}}
+  }
+  $("expPruTableBody").addEventListener("change",event=>{
+    const input=event.target.closest('input[data-gate-id]');if(!input||!writeAllowed())return;
+    const row=views.exp.rows.find(item=>item.id===input.dataset.gateId);if(!row)return;
+    const original=pending.get(row.id);
+    if(input.checked===row.selecionado)pending.delete(row.id);
+    else pending.set(row.id,{id:row.id,selecionado:input.checked,versao:original?.versao??row.versao});
+    controls();$("pruPageSummary").textContent=`${views.exp.total.toLocaleString("pt-BR")} registro(s) · ${pending.size} alteração(ões) não salva(s)`;
+  });
+  $("expPruSave").onclick=async()=>{
+    if(busy||!writeAllowed()||!pending.size)return;
+    writing=true;busy=true;controls();status("Salvando seleções...");
+    try{
+      const changes=[...pending.values()];
+      // A API limita o lote para manter o salvamento atomico, sem partes silenciosas.
+      if(changes.length>500)throw new Error("Salve no máximo 500 seleções por vez.");
+      await api("/expedicao/exp-pru/selecoes/",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({alteracoes:changes})});
+      pending.clear();toast("Seleções salvas para Relatório-PRU.");busy=false;await load(views.exp.page);
+    }catch(error){status(error.message,true);}finally{writing=false;busy=false;controls();}
+  };
+  $("expPruDiscard").onclick=()=>{if(!busy){pending.clear();load(views.exp.page);}};
+  $("expPruRefresh").onclick=async()=>{
+    if(busy||!writeAllowed()||pending.size)return;
+    writing=true;busy=true;controls();status("Consultando a KMM e atualizando os movimentos...");
+    try{
+      const result=await api("/expedicao/exp-pru/refresh/",{method:"POST"});
+      const message=`Refresh: ${result.inseridos} incluído(s), ${result.atualizados} atualizado(s).`;
+      busy=false;await load(views.exp.page);status(`${message} Janela: ${format(result.inicio)} até ${format(result.fim)} (Brasília).${result.aviso?" "+result.aviso:""}`,!!result.aviso);
+    }catch(error){status(error.message,true);}finally{writing=false;busy=false;controls();}
+  };
+  $("expPruSearch").addEventListener("input",()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(!busy&&active==="exp")load();},500);});
+  ["expPruStartDate","expPruEndDate"].forEach(id=>$(id).addEventListener("change",()=>{if(!busy&&active==="exp")load();}));
+  $("reportPruSearch").onclick=()=>{if(!busy&&active==="report")load();};
+  $("pruPrevious").onclick=()=>{if(!busy)load(views[active].page-1);};
+  $("pruNext").onclick=()=>{if(!busy)load(views[active].page+1);};
+  $("expedicaoDialog").addEventListener("cancel",event=>{if(writing)event.preventDefault();});
+  window.addEventListener("beforeunload",event=>{if(pending.size){event.preventDefault();event.returnValue="";}});
+  $("logoutButton").addEventListener("click",()=>{pending.clear();generation++;});
+  window.Pru={open(isExp){if(owner!==currentUser?.username){pending.clear();owner=currentUser?.username;}active=isExp?"exp":"report";controls();return load();}};
+})();
