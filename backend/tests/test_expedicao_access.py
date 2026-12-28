@@ -71,6 +71,53 @@ class ExpedicaoAccessTests(unittest.TestCase):
             restored = crud.update_faturista(db,saved_id,schemas.FaturistaUpdate(nome=current.username,ativo=True,modulos=["notes","expedicao"]))
             self.assertTrue(access.has_access(restored,"expedicao"))
 
+    def test_admin_custom_modules_are_persisted_and_enforced_by_api(self):
+        with self.sessions() as db:
+            created = crud.create_faturista(db, schemas.FaturistaCreate(
+                nome="admin_personalizado", senha="senha_sintetica", role="admin", modulos=["notes"]))
+            uid = created.id
+            self.assertEqual(access.effective_modules(created), {"notes"})
+            self.assertIn(access.ADMIN_MODULES_CUSTOM, created.module_access)
+        for selected, expected in [(["expedicao", "users"], 200), (["notes"], 403), ([], 403)]:
+            with self.sessions() as db:
+                updated = crud.update_faturista(db, uid, schemas.FaturistaUpdate(
+                    nome="admin_personalizado", ativo=True, modulos=selected))
+                stored = updated.module_access
+                self.assertEqual(access.effective_modules(updated), set(selected))
+                self.assertEqual(access.has_access(updated, "users", "manage"), "users" in selected)
+                permissions = access.permission_payload(updated)["modules"]
+                self.assertNotIn(access.ADMIN_MODULES_CUSTOM, permissions)
+            headers = {"X-Test-Role":"admin", "X-Test-Modules":stored}
+            self.assertEqual(self.client.get("/expedicao/", headers=headers).status_code, expected)
+        with self.sessions() as db:
+            # Alterar apenas situacao/senha nao redefine a selecao anterior.
+            updated = crud.update_faturista(db, uid, schemas.FaturistaUpdate(
+                nome="admin_personalizado", ativo=True, senha="nova_senha_sintetica"))
+            self.assertEqual(access.effective_modules(updated), set())
+            self.assertTrue(crud.verify_password("nova_senha_sintetica", updated.password_hash, updated.salt))
+
+    def test_saving_legacy_admin_enables_customization_without_changing_profile(self):
+        with self.sessions() as db:
+            legacy = crud.create_user(db, "admin_antigo", "senha_sintetica", role="admin", module_access='["notes"]')
+            self.assertEqual(access.effective_modules(legacy), set(access.MODULES))
+            updated = crud.update_faturista(db, legacy.id, schemas.FaturistaUpdate(
+                nome=legacy.username, ativo=True, role="admin", modulos=["reports", "metas"]))
+            self.assertEqual(updated.role, "admin")
+            self.assertEqual(access.effective_modules(updated), {"reports", "metas"})
+            self.assertFalse(access.has_access(updated, "users", "manage"))
+            self.assertFalse(access.has_access(updated, "notes", "operate"))
+
+    def test_protected_root_and_profile_limits_are_preserved(self):
+        denied = access.serialize_modules([], custom_admin=True)
+        root = SimpleNamespace(username="adm", role="admin", module_access=denied)
+        self.assertTrue(access.has_access(root, "users", "manage"))
+        self.assertTrue(access.has_access(root, "expedicao"))
+        for role in ["user", "viewer"]:
+            current = SimpleNamespace(username="teste", role=role,
+                module_access=access.serialize_modules(["users", "notes"], custom_admin=True))
+            self.assertFalse(access.has_access(current, "users", "manage"))
+            self.assertEqual(access.has_access(current, "notes", "operate"), role == "user")
+
     def test_scope_and_default_protected_profiles_remain_separate(self):
         self.assertEqual(access.request_scope("/expedicao/","GET"),("expedicao","view"))
         self.assertEqual(access.request_scope("/expedicao/futura/","POST"),("expedicao","operate"))

@@ -618,7 +618,8 @@ def get_relatorio_throughput(db: Session, selected_date, timestamp_field: str, c
 def create_faturista(db: Session, faturista: schemas.FaturistaCreate):
     username = faturista.nome.strip()
     modules = faturista.modulos if faturista.modulos is not None else DEFAULT_MODULES[faturista.role]
-    return create_user(db, username, faturista.senha, role=faturista.role, active=faturista.ativo, module_access=serialize_modules(modules))
+    return create_user(db, username, faturista.senha, role=faturista.role, active=faturista.ativo,
+                       module_access=serialize_modules(modules, custom_admin=faturista.role == "admin"))
 
 
 def get_faturistas(db: Session, incluir_inativos: bool = False):
@@ -693,7 +694,7 @@ def update_faturista(db: Session, faturista_id: int, faturista_data: schemas.Fat
     if faturista_data.role is not None:
         faturista.role = faturista_data.role
     if faturista_data.modulos is not None:
-        faturista.module_access = serialize_modules(faturista_data.modulos)
+        faturista.module_access = serialize_modules(faturista_data.modulos, custom_admin=faturista.role == "admin")
     if faturista_data.senha:
         password_hash, salt = hash_password(faturista_data.senha)
         faturista.password_hash = password_hash
