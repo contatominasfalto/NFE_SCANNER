@@ -7,7 +7,7 @@
   <link rel="icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="shortcut icon" type="image/jpeg" href="/painel-assets/logo.jpg?v=20260723-01">
   <link rel="apple-touch-icon" href="/painel-assets/logo.jpg?v=20260723-01">
-  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-05">
+  <link rel="stylesheet" href="/painel-assets/styles.css?v=20261228-08">
 </head>
 <body>
   <dialog class="modal compact" id="loginDialog">
@@ -418,7 +418,18 @@
         <label for="reportPruEndDate">Data final<input id="reportPruEndDate" type="date"></label>
         <button class="primary" id="reportPruSearch" type="button" disabled title="Pesquisa ainda não disponível">Pesquisar</button>
       </div>
-      <div class="expedicao-empty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades de expedição PRU serão incluídas nas próximas etapas.</p></div>
+      <div class="expedicao-table-wrap" id="expPruTableWrap" hidden>
+        <table class="expedicao-table" aria-label="Registros de Exp-PRU">
+          <thead><tr><th scope="col" class="expedicao-select">Select</th></tr></thead>
+          <tbody id="expPruTableBody"></tbody>
+        </table>
+        <p class="expedicao-table-empty" id="expPruTableEmpty">Nenhum registro disponível.</p>
+      </div>
+      <!-- Modelo de linha para a futura carga de dados; nao cria registros ficticios. -->
+      <template id="expPruRowTemplate">
+        <tr><td class="expedicao-select"><input type="checkbox" name="expPruSelected" aria-label="Selecionar registro para Relatório-PRU"></td></tr>
+      </template>
+      <div class="expedicao-empty" id="reportPruEmpty"><span aria-hidden="true">⇥</span><p id="expedicaoDescription">As funcionalidades do relatório PRU serão incluídas nas próximas etapas.</p></div>
       <footer><button class="secondary" type="button" data-close="expedicaoDialog">Fechar</button></footer>
     </section>
   </dialog>
@@ -524,7 +535,7 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261228-07"></script>
+  <script src="/painel-assets/app.js?v=20261228-08"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>

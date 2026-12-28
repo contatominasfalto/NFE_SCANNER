@@ -1,5 +1,18 @@
 # Expedição - etapa inicial, 28/12/2026
 
+## Estrutura da coluna Select
+
+Exp-PRU apresenta uma tabela com a primeira coluna **Select**. O template
+`expPruRowTemplate` contém a caixa de seleção individual para cada futura linha,
+com identificação acessível, foco por teclado e destaque da linha marcada.
+A tabela inicia vazia: não são criados registros de demonstração.
+
+Esta etapa monta somente a estrutura visual. A origem dos registros, sua chave
+única e a persistência da seleção serão definidas com a tabela de origem.
+O envio/remoção no Relatório-PRU e a integração de Refresh com API/UPDATE serão
+implementados nessa etapa posterior. Salvar, Refresh e Pesquisar do relatório
+continuam desabilitados. Não há SQL, alteração de banco ou armazenamento local.
+
 ## Atualização: permissões independentes por submenu
 
 A Gestão de usuários oferece **Expedição/Exp-PRU** (`exp_pru`) e

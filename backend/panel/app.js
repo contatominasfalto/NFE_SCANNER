@@ -127,6 +127,8 @@ async function openExpedicao(title){
         if(getPermissions()[module]&&!$("expedicaoDialog").open){
             $("expPruPeriod").hidden=!isExpPru;
             $("reportPruPeriod").hidden=isExpPru;
+            $("expPruTableWrap").hidden=!isExpPru;
+            $("reportPruEmpty").hidden=isExpPru;
             $("expedicaoTitle").textContent=title;
             $("expedicaoEyebrow").textContent=isExpPru?"EXPEDIÇÃO · PRU":"RELATÓRIO · PRU";
             $("expedicaoDescription").textContent=isExpPru?"As funcionalidades de expedição PRU serão incluídas nas próximas etapas.":"As funcionalidades do relatório PRU serão incluídas nas próximas etapas.";
