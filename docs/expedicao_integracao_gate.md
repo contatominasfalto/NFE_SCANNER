@@ -23,6 +23,12 @@ servidor. Data inicial/final permitem outros períodos. Dias fechados excluem
 a meia-noite do dia seguinte. Pesquisa é literal e considera todas as colunas,
 com paginação no servidor em lotes de 100 linhas.
 
+O rodapé de ambas as telas apresenta registros e **Peso total**: soma da coluna
+`weight` de todos os resultados do filtro, antes de aplicar paginação. No
+Relatório-PRU considera somente as seleções salvas. Contagem, total e linhas são
+consultados no mesmo snapshot. A soma usa NUMERIC no PostgreSQL e texto decimal
+na API, sem conversão de unidade ou perda de casas decimais na exibição.
+
 Refresh consulta ontem/hoje na API e filtra exatamente desde ontem às 00:00 até
 o início da requisição. A resposta inteira é validada antes da gravação.
 Atualizações e inclusões são feitas na mesma transação, sem exclusão. Resposta

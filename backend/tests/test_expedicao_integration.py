@@ -77,6 +77,44 @@ class ExpedicaoIntegrationTests(unittest.TestCase):
         for start,end in [(date(2026,12,29),date(2026,12,29)),(date(2026,12,28),date(2026,12,27))]:
             with self.assertRaises(HTTPException):gate.period(start,end,NOW)
 
+    def test_weight_total_covers_every_page_and_same_search_period(self):
+        with self.sessions() as db:
+            first=service.list_movements(db,self.store,size=1)
+            second=service.list_movements(db,self.store,size=1,page=2)
+            outside=service.list_movements(db,self.store,size=1,page=8)
+            self.assertEqual(len(first["itens"]),1)
+            for page in [first,second,outside]:
+                self.assertEqual(Decimal(page["peso_total"]),Decimal("72130.125"))
+                self.assertEqual(page["total"],2)
+                self.assertIsInstance(page["peso_total"],str)
+            searched=service.list_movements(db,self.store,search="0001",size=1)
+            self.assertEqual(Decimal(searched["peso_total"]),Decimal("37130.125"))
+            old=service.list_movements(db,self.store,start=date(2026,12,27),end=date(2026,12,27))
+            self.assertEqual(Decimal(old["peso_total"]),Decimal("1000"))
+            self.assertEqual(Decimal(service.list_movements(db,self.store,search="absent")["peso_total"]),0)
+
+    def test_report_weight_total_uses_saved_flags_across_pages(self):
+        with self.sessions() as db:
+            self.assertEqual(Decimal(service.list_movements(db,self.store,report=True)["peso_total"]),0)
+            service.save_selections(db,self.store,[self.change("1"),self.change("2"),self.change("3")],"teste")
+            for page in [1,2]:
+                result=service.list_movements(db,self.store,report=True,size=1,page=page)
+                self.assertEqual(Decimal(result["peso_total"]),Decimal("72130.125"))
+            service.save_selections(db,self.store,[self.change("1",False,1)],"teste")
+            self.assertEqual(Decimal(service.list_movements(db,self.store,report=True)["peso_total"]),Decimal("35000"))
+
+    def test_null_weights_do_not_remove_rows_or_pollute_weight_total(self):
+        with self.engine.begin() as connection:
+            connection.execute(self.table.update().where(self.table.c.id=="2").values(weight=None))
+        with self.sessions() as db:
+            result=service.list_movements(db,self.store)
+            self.assertEqual(result["total"],2)
+            self.assertEqual(Decimal(result["peso_total"]),Decimal("37130.125"))
+        with self.engine.begin() as connection:
+            connection.execute(self.table.update().values(weight=None))
+        with self.sessions() as db:
+            self.assertEqual(Decimal(service.list_movements(db,self.store)["peso_total"]),0)
+
     def test_search_all_columns_and_pagination(self):
         with self.sessions() as db:
             result=service.list_movements(db,self.store,search="0001")

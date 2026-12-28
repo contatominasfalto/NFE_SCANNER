@@ -1,12 +1,22 @@
 /* Integração PRU. A API decide permissões, período e instante de corte. */
 (()=>{
-  const pending=new Map(),views={exp:{page:1,pages:1,rows:[],total:0},report:{page:1,pages:1,rows:[],total:0}};
+  const pending=new Map(),views={exp:{page:1,pages:1,rows:[],total:0,weight:null},report:{page:1,pages:1,rows:[],total:0,weight:null}};
   let active="exp",busy=false,writing=false,generation=0,searchTimer,owner=null;
   const names={id:"ID",document:"Documento",entrancegatedate:"Entrada na portaria",truck:"Placa",product:"Produto",carrier:"Transportador",receiver:"Destinatário",weight:"Peso",weighttruck:"Peso do veículo",documentweight:"Peso do documento",weightdifference:"Diferença de peso",key:"Data",rfid:"RFID",relateddocumentcodes:"Documentos relacionados",entrancegateuser:"Usuário entrada",productlot:"Lote",address:"Endereço",sequencydaygate:"Sequência do dia",owner:"Proprietário",stockchangeweight:"Peso movimento estoque",processtype:"Tipo de processo",operationauthorizeduser:"Usuário autorização",operationauthorizeddate:"Data autorização",entrancebalancedate:"Entrada balança",entranceequipment:"Equipamento entrada",entrancewasautomatic:"Entrada automática",exitbalancedate:"Saída balança",exitequipment:"Equipamento saída",exitwasautomatic:"Saída automática",ticketsweight:"Peso tickets",integrationerpdocs:"Documentos ERP",importorigin:"Origem",dockey:"Chave documento",shipment:"Remessa",hasschedule:"Agendado",schedule:"Agendamento"};
   // Pesos mantêm a unidade da KMM: não se presume kg ou TON sem contrato da origem.
   const leading=["document","entrancegatedate","truck","product","weight","carrier","receiver"];
   const writeAllowed=()=>!!getPermissions().exp_pru&&!!currentUser?.permissions?.actions?.operate;
   const prefix=()=>active==="exp"?"expPru":"reportPru";
+  function formatWeight(value){
+    if(value===null)return "—";
+    const match=/^(-?)(\d+)(?:\.(\d+))?$/.exec(String(value));
+    if(!match)return "—";
+    const integer=new Intl.NumberFormat("pt-BR").format(BigInt(match[2]));
+    const fraction=(match[3]||"").replace(/0+$/,"");
+    const sign=match[1]&&(BigInt(match[2])!==0n||fraction)?"-":"";
+    return sign+integer+(fraction?","+fraction:"");
+  }
+  function summary(){const view=views[active];$("pruPageSummary").textContent=`${view.total.toLocaleString("pt-BR")} registro(s) · Peso total: ${formatWeight(view.weight)}${pending.size?` · ${pending.size} alteração(ões) não salva(s)`:""}`;}
   function status(text,error=false){$("pruStatus").textContent=text;$("pruStatus").classList.toggle("error",error);}
   function controls(){
     ["expPruStartDate","expPruEndDate","expPruSearch","reportPruStartDate","reportPruEndDate"].forEach(id=>$(id).disabled=busy);
@@ -37,7 +47,7 @@
       return `<tr>${active==="exp"?`<td class="expedicao-select"><input type="checkbox" name="expPruSelected" data-gate-id="${esc(row.id)}" aria-label="Selecionar documento ${esc(row.dados.document||row.id)}" ${selected?"checked":""}></td>`:""}${cols.map(key=>`<td title="${esc(format(row.dados[key]))}">${esc(format(row.dados[key]))}</td>`).join("")}</tr>`;
     }).join("");
     $(pre+"TableEmpty").hidden=!!view.rows.length;
-    $("pruPageSummary").textContent=`${view.total.toLocaleString("pt-BR")} registro(s)${pending.size?` · ${pending.size} alteração(ões) não salva(s)`:""}`;
+    summary();
     $("pruPageNumber").textContent=`Página ${view.page} de ${view.pages}`;
     controls();
   }
@@ -51,14 +61,14 @@
       const data=await api(`/expedicao/${viewName==="exp"?"exp-pru":"relatorio-pru"}/movimentos/?${params}`,{cache:"no-store"});
       if(ticket!==generation)return;
       if(page>data.paginas){busy=false;return load(data.paginas);}
-      Object.assign(views[viewName],{rows:data.itens,total:data.total,page:data.pagina,pages:data.paginas});
+      Object.assign(views[viewName],{rows:data.itens,total:data.total,weight:data.peso_total??null,page:data.pagina,pages:data.paginas});
       if(!start)$(pre+"StartDate").value=data.inicio.slice(0,10);
       if(!end)$(pre+"EndDate").value=data.fim.slice(0,10);
       render(data);status(`Entrada na portaria: ${format(data.inicio)} até ${format(data.fim)} · horário de Brasília${pending.size?" · Há seleções aguardando Salvar.":""}`);
     }catch(error){
       if(ticket!==generation)return;
       // Não deixar linhas antigas aparentarem pertencer ao novo período.
-      Object.assign(views[viewName],{rows:[],total:0,page:1,pages:1});
+      Object.assign(views[viewName],{rows:[],total:0,weight:null,page:1,pages:1});
       render({colunas:[]});status(error.message,true);
     }finally{if(ticket===generation){busy=false;controls();}}
   }
@@ -68,7 +78,7 @@
     const original=pending.get(row.id);
     if(input.checked===row.selecionado)pending.delete(row.id);
     else pending.set(row.id,{id:row.id,selecionado:input.checked,versao:original?.versao??row.versao});
-    controls();$("pruPageSummary").textContent=`${views.exp.total.toLocaleString("pt-BR")} registro(s) · ${pending.size} alteração(ões) não salva(s)`;
+    controls();summary();
   });
   $("expPruSave").onclick=async()=>{
     if(busy||!writeAllowed()||!pending.size)return;

@@ -30,7 +30,7 @@ def list_movements(db, store, *, start=None, end=None, search=None, page=1, size
     beginning, cutoff, inclusive = period(start, end, now)
     selected_ids = db.scalars(select(ExpPruSelecao.gate_id).where(ExpPruSelecao.selecionado.is_(True))).all() if report else None
     try:
-        rows, total = store.list(beginning, cutoff, inclusive, search, page, size, selected_ids)
+        rows, total, weight = store.list(beginning, cutoff, inclusive, search, page, size, selected_ids)
     except SQLAlchemyError:
         raise HTTPException(503, "Não foi possível consultar a tabela Gate. Tente novamente.") from None
     ids = [str(row["id"]) for row in rows]
@@ -44,7 +44,7 @@ def list_movements(db, store, *, start=None, end=None, search=None, page=1, size
         selection = selections.get(gate_id)
         items.append({"id": gate_id, "selecionado": bool(selection and selection.selecionado),
                       "versao": selection.versao if selection else 0, "dados": row})
-    return {"itens": items, "total": total, "pagina": page, "por_pagina": size,
+    return {"itens": items, "total": total, "peso_total": format(Decimal(str(weight)), "f"), "pagina": page, "por_pagina": size,
             "paginas": max(1, (total+size-1)//size), "inicio": beginning.isoformat(), "fim": cutoff.isoformat(),
             "referencia": now.isoformat(), "colunas": [field.lower() for field in FIELDS] + ["key"]}
 

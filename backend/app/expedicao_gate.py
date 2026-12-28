@@ -9,7 +9,7 @@ from urllib.error import HTTPError, URLError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from fastapi import HTTPException
-from sqlalchemy import MetaData, Table, and_, cast, column, create_engine, func, or_, select, String, values as sql_values
+from sqlalchemy import MetaData, Numeric, Table, and_, cast, column, create_engine, func, or_, select, String, values as sql_values
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -124,7 +124,7 @@ class GateStore:
     def __init__(self, engine, schema="public", *, writable=False):
         self.engine, self.writable = engine, writable
         self.table = Table("kmm_gate_report", MetaData(), schema=schema, autoload_with=engine)
-        if not {"id", "document", "entrancegatedate"}.issubset(self.table.c.keys()):
+        if not {"id", "document", "entrancegatedate", "weight"}.issubset(self.table.c.keys()):
             raise HTTPException(503, "A tabela Gate não possui os campos esperados.")
 
     def condition(self, start, cutoff, inclusive=True):
@@ -139,7 +139,7 @@ class GateStore:
         condition = self.condition(start, cutoff, inclusive)
         if ids is not None:
             if not ids:
-                return [], 0
+                return [], 0, Decimal("0")
             condition = and_(condition, cast(t.c.id, String).in_(ids))
         if search:
             # Pesquisa literal em todas as colunas, parametrizada e sem interpretar %/_ como curingas.
@@ -147,9 +147,12 @@ class GateStore:
         with self.engine.connect() as connection:
             if self.engine.dialect.name == "postgresql":
                 connection = connection.execution_options(postgresql_readonly=True, isolation_level="REPEATABLE READ")
-            total = connection.scalar(select(func.count()).select_from(t).where(condition))
+            # Mesma condicao e snapshot da pagina; agregacao antes de LIMIT/OFFSET.
+            # NUMERIC evita somar pesos em ponto flutuante no PostgreSQL.
+            total, weight = connection.execute(select(func.count(), func.coalesce(
+                func.sum(cast(t.c.weight, Numeric())), 0)).select_from(t).where(condition)).one()
             rows = connection.execute(select(t).where(condition).order_by(t.c.entrancegatedate.desc(), t.c.id).offset((page-1)*size).limit(size)).mappings().all()
-        return [dict(row) for row in rows], total
+        return [dict(row) for row in rows], total, weight
 
     def find_ids(self, ids):
         if not ids:
