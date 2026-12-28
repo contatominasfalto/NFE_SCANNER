@@ -19,3 +19,8 @@ etapa organiza a navegação, sem adicionar operações ou relatórios de negóc
 As duas telas sempre abrem maximizadas ao clicar nos submenus, mesmo após
 restaurar e fechar anteriormente. O botão do cabeçalho alterna entre a tela
 maximizada e a janela restaurada, seguindo o padrão dos demais módulos.
+
+Exp-PRU inclui Data inicial e Data final logo abaixo do cabeçalho, com campos
+de calendário no padrão visual do painel. Nesta etapa são apenas campos
+visuais: sem valores padrão, filtros, consultas, validação de intervalo ou
+gravação. Não aparecem em Relatório-PRU.
