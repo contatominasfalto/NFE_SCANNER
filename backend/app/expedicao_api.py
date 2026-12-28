@@ -20,4 +20,18 @@ def create_expedicao_router(authenticated):
         response.headers["Cache-Control"] = "no-store"
         return {"modulo": "expedicao", "titulo": "Expedição"}
 
+    @router.get("/exp-pru/", response_model=ExpedicaoEntrada, summary="Acessar Exp-PRU")
+    def exp_pru(response: Response, user=Depends(authenticated)):
+        if not has_access(user, "exp_pru", "view"):
+            raise HTTPException(403, "Acesso não autorizado a Exp-PRU.")
+        response.headers["Cache-Control"] = "no-store"
+        return {"modulo": "exp_pru", "titulo": "Exp-PRU"}
+
+    @router.get("/relatorio-pru/", response_model=ExpedicaoEntrada, summary="Acessar Relatório-PRU")
+    def relatorio_pru(response: Response, user=Depends(authenticated)):
+        if not has_access(user, "relatorio_pru", "view"):
+            raise HTTPException(403, "Acesso não autorizado a Relatório-PRU.")
+        response.headers["Cache-Control"] = "no-store"
+        return {"modulo": "relatorio_pru", "titulo": "Relatório-PRU"}
+
     return router

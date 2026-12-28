@@ -7,7 +7,8 @@ PROFILE_ADMIN = "admin"
 PROFILE_STANDARD = "user"
 PROFILE_VIEWER = "viewer"
 VALID_PROFILES = {PROFILE_ADMIN, PROFILE_STANDARD, PROFILE_VIEWER}
-MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "expedicao")
+EXPEDICAO_MODULES = {"exp_pru", "relatorio_pru"}
+MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "exp_pru", "relatorio_pru")
 DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe"}
 PROFILE_LABELS = {PROFILE_ADMIN: "Admin", PROFILE_STANDARD: "Standard", PROFILE_VIEWER: "Viewer"}
 DEFAULT_MODULES = {
@@ -37,6 +38,9 @@ def parse_modules(raw: str | list[str] | None, role: str) -> set[str]:
     if not isinstance(values, list):
         return set()
     modules = {value for value in values if isinstance(value, str) and value in MODULES}
+    # Compatibilidade de leitura com a permissao unica anterior, sem UPDATE.
+    if "expedicao" in values:
+        modules.update(EXPEDICAO_MODULES)
     if WHATSAPP_DISABLED in values:
         modules.discard("whatsapp_report")
     else:
@@ -46,6 +50,8 @@ def parse_modules(raw: str | list[str] | None, role: str) -> set[str]:
 
 def serialize_modules(values: list[str] | set[str], *, custom_admin: bool = False) -> str:
     modules = {value for value in values if value in MODULES}
+    if "expedicao" in values:
+        modules.update(EXPEDICAO_MODULES)
     if "whatsapp_report" not in modules:
         modules.add(WHATSAPP_DISABLED)
     if custom_admin:
@@ -84,6 +90,8 @@ def profile_allows(user, action: str) -> bool:
 
 
 def has_access(user, module: str, action: str = "view") -> bool:
+    if module == "expedicao":
+        return any(has_access(user, child, action) for child in EXPEDICAO_MODULES)
     if module not in effective_modules(user):
         return False
     if normalize_profile(getattr(user, "role", None)) == PROFILE_VIEWER and action == "download":
@@ -93,6 +101,10 @@ def has_access(user, module: str, action: str = "view") -> bool:
 
 def request_scope(path: str, method: str) -> tuple[str, str] | None:
     action = "view" if method.upper() == "GET" else "operate"
+    if path.rstrip("/") == "/expedicao/exp-pru" or path.startswith("/expedicao/exp-pru/"):
+        return "exp_pru", action
+    if path.rstrip("/") == "/expedicao/relatorio-pru" or path.startswith("/expedicao/relatorio-pru/"):
+        return "relatorio_pru", action
     if path.rstrip("/") == "/expedicao" or path.startswith("/expedicao/"):
         return "expedicao", action
     if path.rstrip("/") == "/metas/recebimento/acompanhamento":
@@ -124,7 +136,8 @@ def permission_payload(user) -> dict:
     modules = effective_modules(user)
     role = normalize_profile(getattr(user, "role", None))
     return {
-        "modules": {module: module in modules for module in MODULES},
+        "modules": {**{module: module in modules for module in MODULES},
+                    "expedicao": bool(modules & EXPEDICAO_MODULES)},
         "actions": {
             "view": True,
             "operate": role in {PROFILE_ADMIN, PROFILE_STANDARD},

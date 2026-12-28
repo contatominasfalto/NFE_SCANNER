@@ -83,7 +83,7 @@ class ExpedicaoAccessTests(unittest.TestCase):
                 updated = crud.update_faturista(db, uid, schemas.FaturistaUpdate(
                     nome="admin_personalizado", ativo=True, modulos=selected))
                 stored = updated.module_access
-                self.assertEqual(access.effective_modules(updated), set(selected))
+                self.assertEqual(access.effective_modules(updated), (set(selected) - {"expedicao"}) | (access.EXPEDICAO_MODULES if "expedicao" in selected else set()))
                 self.assertEqual(access.has_access(updated, "users", "manage"), "users" in selected)
                 permissions = access.permission_payload(updated)["modules"]
                 self.assertNotIn(access.ADMIN_MODULES_CUSTOM, permissions)
@@ -126,3 +126,46 @@ class ExpedicaoAccessTests(unittest.TestCase):
             current = SimpleNamespace(username=name,role=role,module_access=None)
             self.assertTrue(access.is_protected_user(name))
             self.assertEqual(access.has_access(current,"expedicao"),expected)
+
+
+class ExpedicaoSubmoduleTests(unittest.TestCase):
+    setUp = ExpedicaoAccessTests.setUp
+    tearDown = ExpedicaoAccessTests.tearDown
+    def test_individual_modules_enforce_each_route_for_every_profile(self):
+        routes = {"exp_pru":"/expedicao/exp-pru/", "relatorio_pru":"/expedicao/relatorio-pru/"}
+        for role in ["admin", "user", "viewer"]:
+            for selected in [[], ["exp_pru"], ["relatorio_pru"], ["exp_pru", "relatorio_pru"]]:
+                raw = access.serialize_modules(selected, custom_admin=role == "admin")
+                headers = {"X-Test-Role":role,"X-Test-Modules":raw}
+                with self.subTest(role=role, modules=selected):
+                    for module, route in routes.items():
+                        response = self.client.get(route, headers=headers)
+                        self.assertEqual(response.status_code, 200 if module in selected else 403)
+                        if module in selected:
+                            self.assertEqual(response.json()["modulo"], module)
+                            self.assertEqual(response.headers["Cache-Control"], "no-store")
+                    self.assertEqual(self.client.get("/expedicao/", headers=headers).status_code, 200 if selected else 403)
+                    for module in routes:
+                        self.assertEqual(access.permission_payload(SimpleNamespace(role=role,module_access=raw))["modules"][module], module in selected)
+        for route in routes.values():
+            self.assertEqual(self.client.get(route).status_code, 401)
+
+    def test_legacy_permission_expands_and_resaving_only_one_revokes_other(self):
+        for role in ["admin", "user", "viewer"]:
+            with self.sessions() as db:
+                old = '["expedicao", "!whatsapp_report"' + (', "!admin_modules_custom"' if role == "admin" else '') + ']'
+                user = crud.create_user(db,"legacy_"+role,"senha_sintetica",role=role,module_access=old)
+                self.assertEqual(access.effective_modules(user), access.EXPEDICAO_MODULES)
+                updated = crud.update_faturista(db,user.id,schemas.FaturistaUpdate(
+                    nome=user.username,ativo=True,modulos=["relatorio_pru"]))
+                self.assertNotIn('"expedicao"',updated.module_access)
+                self.assertEqual(access.effective_modules(updated), {"relatorio_pru"})
+                updated = crud.update_faturista(db,user.id,schemas.FaturistaUpdate(
+                    nome=user.username,ativo=True,modulos=["exp_pru"]))
+                self.assertEqual(access.effective_modules(updated), {"exp_pru"})
+
+    def test_scopes_include_future_child_operations_and_no_metas_overlap(self):
+        for prefix,module in [("exp-pru","exp_pru"),("relatorio-pru","relatorio_pru")]:
+            self.assertEqual(access.request_scope("/expedicao/"+prefix,"GET"),(module,"view"))
+            self.assertEqual(access.request_scope("/expedicao/"+prefix+"/salvar/","POST"),(module,"operate"))
+        self.assertEqual(access.request_scope("/metas/expedicao/","GET"),("metas","view"))
