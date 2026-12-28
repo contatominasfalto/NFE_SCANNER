@@ -31,3 +31,8 @@ enquanto não há tabela/colunas/fonte de dados definidas. Salvar e Refresh
 ficam desabilitados, com indicação de ausência de alterações/dados; nenhuma
 gravação ou consulta fictícia é executada. A ligação desses controles às
 operações da tabela depende da definição das próximas etapas.
+
+Relatório-PRU também possui Data inicial, Data final e botão Pesquisar,
+com valores de datas independentes de Exp-PRU. Conforme confirmação do
+proprietário, esta etapa é somente montagem visual: Pesquisar permanece
+desabilitado, sem consulta, validação de período ou regras de negócio.

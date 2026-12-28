@@ -475,6 +475,9 @@ body:has(#expedicaoDialog[open]){overflow:hidden}
 .expedicao-actions{display:flex;align-items:center;align-self:flex-end;gap:8px;margin-left:auto}
 .expedicao-actions button{white-space:nowrap}
 .expedicao-actions button:disabled{opacity:.55;cursor:not-allowed}
+.report-pru-period>button{align-self:flex-end;white-space:nowrap}
+.report-pru-period>button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){.report-pru-period>button{width:100%}}
 .expedicao-period input{height:40px;width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px;outline-color:var(--orange)}
 @media(max-width:700px){.expedicao-period{gap:10px;padding:12px}.expedicao-period label{width:100%}.expedicao-period .expedicao-search{flex-basis:100%;min-width:0}.expedicao-actions{width:100%;margin-left:0}.expedicao-actions button{flex:1}}
 .expedicao-modal.maximized .expedicao-empty{flex:1;min-height:0;overflow:auto;align-content:center}
