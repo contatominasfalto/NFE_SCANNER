@@ -1,8 +1,11 @@
 # Documentação completa do módulo Expedição
 
-**Projeto:** NFE Scanner / Painel Scanner Agera — Minasfalto  
-**Data de referência:** 28/12/2026  
-**Código documentado:** até o commit `0aa1ebe` da branch `dev_testes`  
+**Projeto:** NFE Scanner / Painel Scanner Agera — Minasfalto
+
+**Data de referência:** 28/12/2026
+
+**Código documentado:** até o commit `0aa1ebe` da branch `dev_testes`
+
 **Escopo:** painel web e backend; nenhuma alteração no aplicativo Android.
 
 Este documento consolida o desenvolvimento desde a criação do menu Expedição
