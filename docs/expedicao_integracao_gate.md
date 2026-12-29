@@ -23,6 +23,12 @@ servidor. Data inicial/final permitem outros períodos. Dias fechados excluem
 a meia-noite do dia seguinte. Pesquisa é literal e considera todas as colunas,
 com paginação no servidor em lotes de 100 linhas.
 
+Desde 29/12/2026, somente em **Exp-PRU**, as datas podem ser iguais ou ter
+diferença máxima de um dia (ex.: 20/12 até 21/12). A ordem continua cronológica.
+A validação atua ao alterar qualquer campo, antes da consulta no navegador,
+e também no servidor (422 para intervalos maiores). O relatório mantém seu
+limite anterior de até 367 dias; a janela de Refresh continua independente.
+
 O rodapé de ambas as telas apresenta registros e **Peso total**: soma da coluna
 `weight` de todos os resultados do filtro, antes de aplicar paginação. No
 Relatório-PRU considera somente as seleções salvas. Contagem, total e linhas são

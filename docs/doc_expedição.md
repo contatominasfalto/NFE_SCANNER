@@ -242,8 +242,16 @@ O filtro usa `entrancegatedate`, e não a data do refresh, da flag ou da nota fi
 
 Quando o último dia é hoje, inclui o instante de corte. Para dias já encerrados,
 usa o limite exclusivo da meia-noite do dia seguinte, evitando incluir registros
-do próximo dia. Datas futuras, ordem invertida e intervalos superiores a 367 dias
-são recusados.
+do próximo dia. Datas futuras e ordem invertida são recusadas.
+
+**Regra adicionada em 29/12/2026, para Exp-PRU:** diferença máxima de um dia
+entre as datas. São válidos o mesmo dia e dois dias consecutivos, como 20/12
+até 21/12. A validação funciona ao alterar qualquer uma das datas e também
+no servidor, que retorna 422 para intervalos maiores. O navegador indica o
+erro e não consulta dados enquanto o intervalo estiver inválido. As datas não
+são ajustadas automaticamente: o usuário mantém o controle dos dois campos.
+Relatório-PRU mantém o limite anterior de até 367 dias. Essa regra de exibição
+não modifica a janela de atualização do Refresh, que continua desde ontem.
 
 ### 9.2 Pesquisa em Exp-PRU
 

@@ -93,6 +93,33 @@ class ExpedicaoIntegrationTests(unittest.TestCase):
             self.assertEqual(Decimal(old["peso_total"]),Decimal("1000"))
             self.assertEqual(Decimal(service.list_movements(db,self.store,search="absent")["peso_total"]),0)
 
+    def test_exp_period_accepts_same_day_and_consecutive_dates(self):
+        headers={"X-Test-Role":"user","X-Test-Modules":"exp_pru"}
+        for start,end in [("2026-12-20","2026-12-20"),("2026-12-20","2026-12-21"),
+                          ("2025-12-31","2026-01-01"),("2024-02-28","2024-02-29")]:
+            with self.subTest(start=start,end=end):
+                result=self.client.get(f"/expedicao/exp-pru/movimentos/?data_inicial={start}&data_final={end}",headers=headers)
+                self.assertEqual(result.status_code,200)
+
+    def test_exp_period_rejects_more_than_one_day_for_both_date_changes(self):
+        headers={"X-Test-Role":"admin","X-Test-Modules":"exp_pru"}
+        for start,end in [("2026-12-20","2026-12-22"),("2026-12-19","2026-12-21"),("2025-01-01","2026-12-28")]:
+            with self.subTest(start=start,end=end),patch.object(self.store,"list") as query:
+                result=self.client.get(f"/expedicao/exp-pru/movimentos/?data_inicial={start}&data_final={end}",headers=headers)
+                self.assertEqual(result.status_code,422)
+                self.assertIn("1 dia",result.json()["detail"])
+                query.assert_not_called()
+        result=self.client.get("/expedicao/exp-pru/movimentos/?data_inicial=2026-12-21&data_final=2026-12-20",headers=headers)
+        self.assertEqual(result.status_code,422)
+
+    def test_exp_period_defaults_today_and_report_remains_unrestricted_by_new_rule(self):
+        headers={"X-Test-Role":"user","X-Test-Modules":"exp_pru,relatorio_pru"}
+        self.assertEqual(self.client.get("/expedicao/exp-pru/movimentos/",headers=headers).status_code,200)
+        result=self.client.get("/expedicao/exp-pru/movimentos/?data_inicial=2026-12-26",headers=headers)
+        self.assertEqual(result.status_code,422)
+        result=self.client.get("/expedicao/relatorio-pru/movimentos/?data_inicial=2026-12-01&data_final=2026-12-28",headers=headers)
+        self.assertEqual(result.status_code,200)
+
     def test_report_weight_total_uses_saved_flags_across_pages(self):
         with self.sessions() as db:
             self.assertEqual(Decimal(service.list_movements(db,self.store,report=True)["peso_total"]),0)

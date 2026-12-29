@@ -27,6 +27,8 @@ def cell(value):
 
 def list_movements(db, store, *, start=None, end=None, search=None, page=1, size=100, report=False, now=None):
     now = now or local_now()
+    if not report and ((end or now.date()) - (start or now.date())).days > 1:
+        raise HTTPException(422, "No Exp-PRU, a diferença entre a data inicial e a final deve ser de no máximo 1 dia.")
     beginning, cutoff, inclusive = period(start, end, now)
     selected_ids = db.scalars(select(ExpPruSelecao.gate_id).where(ExpPruSelecao.selecionado.is_(True))).all() if report else None
     try:

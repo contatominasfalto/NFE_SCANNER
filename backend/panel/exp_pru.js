@@ -17,6 +17,16 @@
     return sign+integer+(fraction?","+fraction:"");
   }
   function summary(){const view=views[active];$("pruPageSummary").textContent=`${view.total.toLocaleString("pt-BR")} registro(s) · Peso total: ${formatWeight(view.weight)}${pending.size?` · ${pending.size} alteração(ões) não salva(s)`:""}`;}
+  function validateExpPeriod(){
+    const start=$("expPruStartDate"),end=$("expPruEndDate");let message="";
+    if(start.value&&end.value){
+      const difference=(Date.parse(end.value+"T00:00:00Z")-Date.parse(start.value+"T00:00:00Z"))/86400000;
+      if(difference<0)message="A data final deve ser igual ou posterior à data inicial.";
+      else if(difference>1)message="No Exp-PRU, a diferença entre as datas deve ser de no máximo 1 dia.";
+    }
+    for(const input of [start,end]){input.setCustomValidity(message);input.setAttribute("aria-invalid",String(!!message));}
+    return message;
+  }
   function status(text,error=false){$("pruStatus").textContent=text;$("pruStatus").classList.toggle("error",error);}
   function controls(){
     ["expPruStartDate","expPruEndDate","expPruSearch","reportPruStartDate","reportPruEndDate"].forEach(id=>$(id).disabled=busy);
@@ -52,7 +62,12 @@
     controls();
   }
   async function load(page=1){
-    const ticket=++generation,viewName=active,pre=prefix();busy=true;controls();status("Consultando movimentos...");
+    const ticket=++generation,viewName=active,pre=prefix();
+    if(active==="exp"){
+      const message=validateExpPeriod();
+      if(message){Object.assign(views.exp,{rows:[],total:0,weight:null,page:1,pages:1});busy=false;render({colunas:[]});status(message,true);return;}
+    }
+    busy=true;controls();status("Consultando movimentos...");
     const params=new URLSearchParams({pagina:String(page),por_pagina:"100"});
     const start=$(pre+"StartDate").value,end=$(pre+"EndDate").value;
     if(start)params.set("data_inicial",start);if(end)params.set("data_final",end);

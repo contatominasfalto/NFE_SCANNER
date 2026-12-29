@@ -497,6 +497,7 @@ body:has(#expedicaoDialog[open]){overflow:hidden}
 .report-pru-period>button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:700px){.report-pru-period>button{width:100%}}
 .expedicao-period input{height:40px;width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px;outline-color:var(--orange)}
+.expedicao-period input[aria-invalid="true"]{border-color:var(--danger)}
 @media(max-width:700px){.expedicao-period{gap:10px;padding:12px}.expedicao-period label{width:100%}.expedicao-period .expedicao-search{flex-basis:100%;min-width:0}.expedicao-actions{width:100%;margin-left:0}.expedicao-actions button{flex:1}}
 .expedicao-modal.maximized .expedicao-empty{flex:1;min-height:0;overflow:auto;align-content:center}
 @media(max-width:700px){.expedicao-modal.maximized{padding:14px}.expedicao-modal h2{font-size:21px}.expedicao-modal .modal-actions{display:flex;gap:6px}.expedicao-modal .expedicao-empty{padding:24px 12px}}
