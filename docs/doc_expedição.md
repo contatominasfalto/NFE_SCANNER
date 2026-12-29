@@ -679,3 +679,23 @@ Este ajuste foi preparado para homologação, sem alterar regras, dados ou backe
 - [expedicao_homologacao.md](expedicao_homologacao.md): histórico das primeiras etapas.
 - [expedicao_integracao_gate.md](expedicao_integracao_gate.md): guia da integração e preparação.
 - [permissoes_modulos.md](permissoes_modulos.md): comportamento da gestão de módulos.
+# Complemento: Excel do Relatório-PRU (29/12/2026)
+
+O botão **Baixar Excel** fica ao lado de Pesquisar em Relatório-PRU e baixa
+todas as páginas do filtro aplicado, considerando somente seleções salvas.
+Se as datas forem alteradas, é necessário Pesquisar novamente para habilitar
+a exportação. O arquivo mantém o instante de corte da consulta, as colunas da
+tabela e os pesos na unidade original, sem conversão. Inclui uma aba Resumo
+com período, referência, quantidade e peso total.
+
+Arquivos envolvidos: `backend/app/expedicao_excel.py` (novo gerador XLSX),
+`backend/app/expedicao_api.py` (GET `/expedicao/relatorio-pru/exportar/excel/`),
+`backend/app/access_control.py` (download pelo módulo Relatório-PRU),
+`backend/panel/index.html` (botão), `backend/panel/exp_pru.js` (filtro aplicado
+e download) e `backend/tests/test_expedicao_excel.py` (testes isolados).
+
+Não há alteração de esquema, gravação no banco ou nova variável do Render.
+Viewer autorizado ao módulo também pode baixar. Identificadores são mantidos
+como texto para preservar zeros e números longos; textos não viram fórmulas.
+Limite de 50.000 registros por arquivo, com erro explícito acima desse limite.
+Detalhes em [expedicao_integracao_gate.md](expedicao_integracao_gate.md).

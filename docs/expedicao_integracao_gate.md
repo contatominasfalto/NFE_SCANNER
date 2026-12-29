@@ -125,3 +125,28 @@ Para rollback, bloquear Refresh (`KMM_GATE_ALLOW_REFRESH=false`) e reverter o
 código. Não apagar a tabela de seleções. Reverter código não desfaz atualizações
 já feitas no Gate. Se a auditoria local falhar após a atualização do outro banco,
 a API informa explicitamente que o Refresh concluiu sem registrar a auditoria.
+
+## Exportação Excel do Relatório-PRU
+
+O botão **Baixar Excel**, ao lado de Pesquisar, exporta em `.xlsx` todas as
+páginas dos registros marcados e salvos dentro do período aplicado. Alterar as
+datas exige clicar novamente em Pesquisar antes de exportar. O instante de
+corte da consulta é enviado à exportação para manter o mesmo período.
+
+Rota somente de leitura: `GET /expedicao/relatorio-pru/exportar/excel/`, com
+`data_inicial`, `data_final` e `referencia`. Exige acesso de download ao módulo
+`relatorio_pru`, inclusive para Viewer autorizado. Não atualiza o Gate nem as
+seleções. Não exige novas variáveis no Render.
+
+A aba Relatório-PRU mantém as colunas e sua ordem na tela, sem Select. A aba
+Resumo registra período, corte em Brasília, quantidade e peso total. Pesos
+mantêm a unidade da origem, sem conversão. IDs/documentos permanecem texto;
+textos semelhantes a fórmulas não são executados pelo Excel. Pesos são células
+numéricas; valores acima da precisão de 15 algarismos do Excel ficam como texto
+para preservar o conteúdo. O limite é 50.000 registros por arquivo: acima dele,
+a API solicita reduzir o período e nunca entrega um arquivo parcial.
+
+Implementação: `backend/app/expedicao_excel.py`, rota em `expedicao_api.py`,
+permissão em `access_control.py` e botão/ação em `backend/panel/index.html` e
+`exp_pru.js`. Testes isolados em `backend/tests/test_expedicao_excel.py` cobrem
+mais de uma página, filtros, corte, totais, permissões e precisão dos valores.

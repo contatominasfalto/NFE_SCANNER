@@ -9,7 +9,7 @@ PROFILE_VIEWER = "viewer"
 VALID_PROFILES = {PROFILE_ADMIN, PROFILE_STANDARD, PROFILE_VIEWER}
 EXPEDICAO_MODULES = {"exp_pru", "relatorio_pru"}
 MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "exp_pru", "relatorio_pru")
-DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe"}
+DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe", "relatorio_pru"}
 PROFILE_LABELS = {PROFILE_ADMIN: "Admin", PROFILE_STANDARD: "Standard", PROFILE_VIEWER: "Viewer"}
 DEFAULT_MODULES = {
     PROFILE_ADMIN: set(MODULES),
@@ -104,7 +104,7 @@ def request_scope(path: str, method: str) -> tuple[str, str] | None:
     if path.rstrip("/") == "/expedicao/exp-pru" or path.startswith("/expedicao/exp-pru/"):
         return "exp_pru", action
     if path.rstrip("/") == "/expedicao/relatorio-pru" or path.startswith("/expedicao/relatorio-pru/"):
-        return "relatorio_pru", action
+        return "relatorio_pru", "download" if "/exportar/" in path else action
     if path.rstrip("/") == "/expedicao" or path.startswith("/expedicao/"):
         return "expedicao", action
     if path.rstrip("/") == "/metas/recebimento/acompanhamento":
