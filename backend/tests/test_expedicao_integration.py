@@ -241,13 +241,30 @@ class ExpedicaoIntegrationTests(unittest.TestCase):
         self.assertEqual(rows[0]["weight"],Decimal("1.234"))
         self.assertEqual(gate.local_timestamp("2026-12-28T03:00:00Z"),datetime(2026,12,28))
 
-    def test_homologation_refuses_production_gate_database(self):
+    def test_shared_gate_connection_preserves_scanner_isolation_and_refresh_switch(self):
         from sqlalchemy.engine import make_url
-        db=SimpleNamespace(get_bind=lambda:SimpleNamespace(url=make_url("postgresql://x:y@localhost/nfe_scanner_dev")))
-        with patch.dict(os.environ,{"KMM_GATE_DATABASE_URL":"postgresql://x:y@localhost/minasfalto_kmm_gate"}):
-            with patch.object(gate,"configured_store") as configured:
-                with self.assertRaises(HTTPException):gate.get_gate_store(db)
-                configured.assert_not_called()
+        for scanner in ["nfe_scanner_dev","nfe_scanner"]:
+            db=SimpleNamespace(get_bind=lambda:SimpleNamespace(url=make_url(f"postgresql://x:y@localhost/{scanner}")))
+            for enabled in ["false","true"]:
+                with patch.dict(os.environ,{"KMM_GATE_DATABASE_URL":"postgresql://x:y@localhost/minasfalto_kmm_gate",
+                                            "KMM_GATE_ALLOW_REFRESH":enabled}):
+                    with patch.object(gate,"configured_store") as configured:
+                        self.assertIs(gate.get_gate_store(db),configured.return_value)
+                        url,writable=configured.call_args.args
+                        self.assertEqual(make_url(url).database,"minasfalto_kmm_gate")
+                        self.assertEqual(make_url(url).query["sslmode"],"require")
+                        self.assertEqual(writable,enabled=="true")
+                        self.assertEqual(db.get_bind().url.database,scanner)
+
+    def test_gate_connection_rejects_scanner_production_db_and_unrelated_databases(self):
+        from sqlalchemy.engine import make_url
+        for scanner,source in [("nfe_scanner_dev","nfe_scanner"),("nfe_scanner_dev","other"),
+                               ("nfe_scanner","nfe_scanner_dev"),("unknown","minasfalto_kmm_gate")]:
+            db=SimpleNamespace(get_bind=lambda:SimpleNamespace(url=make_url(f"postgresql://x:y@localhost/{scanner}")))
+            with patch.dict(os.environ,{"KMM_GATE_DATABASE_URL":f"postgresql://x:y@localhost/{source}"}):
+                with patch.object(gate,"configured_store") as configured:
+                    with self.assertRaises(HTTPException):gate.get_gate_store(db)
+                    configured.assert_not_called()
 
     def test_duplicate_source_id_aborts_refresh_transaction(self):
         with self.engine.begin() as c:

@@ -245,8 +245,10 @@ def get_gate_store(scanner_db):
         is_prod = scanner_name == "nfe_scanner"
         if not is_test and not is_prod:
             raise ValueError()
-        allowed = {"nfe_scanner_dev", "minasfalto_kmm_gate_dev"} if is_test else {"minasfalto_kmm_gate"}
-        # Homologacao nunca conecta a origem produtiva, nem mesmo por engano.
+        # Gate compartilhado autorizado pelo proprietario: leitura e Refresh nos
+        # dois ambientes. DATABASE_URL do Scanner e selecoes continuam separados.
+        # A copia isolada permanece disponivel para testar mudancas de gravacao.
+        allowed = {"nfe_scanner_dev", "minasfalto_kmm_gate_dev", "minasfalto_kmm_gate"} if is_test else {"minasfalto_kmm_gate"}
         if parsed.database not in allowed:
             raise ValueError()
         parsed = parsed.update_query_dict({"sslmode": "require"})

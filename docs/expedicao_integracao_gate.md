@@ -52,7 +52,39 @@ Admin e Standard com `exp_pru` podem salvar/atualizar. Viewer apenas consulta.
 O acesso a `relatorio_pru` continua independente. Credenciais nunca chegam ao
 navegador e não são incluídas em logs, documentação ou Git.
 
-## Configuração segura de homologação
+## Configuração dos ambientes e Gate compartilhado
+
+Em 29/12/2026, o proprietário autorizou usar `minasfalto_kmm_gate` original
+em homologação e produção, inclusive com Refresh nos dois ambientes. A
+exceção se restringe a `KMM_GATE_DATABASE_URL`. Os bancos principais do Scanner
+continuam separados; seleções e auditoria são registradas no respectivo Scanner.
+
+No Render, em **Environment** de cada serviço:
+
+1. Configure `KMM_GATE_DATABASE_URL` com a URL PostgreSQL do banco
+   **minasfalto_kmm_gate**, com uma conta que possa consultar, inserir e atualizar
+   `public.kmm_gate_report`. Use a Internal Database URL quando acessível pelo
+   serviço na mesma região/rede; caso contrário, a External Database URL.
+2. Mantenha `KMM_GATE_ALLOW_REFRESH=true` e as variáveis KMM existentes.
+3. Não altere `DATABASE_URL`: no dev ela continua em `nfe_scanner_dev`; em
+   produção, em `nfe_scanner`.
+4. Salve e aplique o deploy da configuração. Valide listagem, totais, flags e
+   relatório. Um Refresh em homologação agora grava na origem real.
+
+O código não troca a conexão automaticamente e não contém credenciais. A troca
+no Render é uma etapa separada do push. Para voltar à cópia isolada em testes,
+restaure a conexão anterior de `KMM_GATE_DATABASE_URL`. Para suspender gravações,
+configure `KMM_GATE_ALLOW_REFRESH=false` e reaplique o deploy.
+
+Os painéis serializam suas gravações com lock transacional da tabela; falha de
+lock retorna erro e desfaz a transação. O HOP continua independente: sua carga
+remove por documento e reinsere, podendo ocorrer antes ou depois de um Refresh.
+Esse lock não transforma o fluxo inteiro do HOP em uma transação compartilhada
+nem impede que uma resposta mais antiga substitua dados mais recentes. Mudanças
+na lógica de gravação devem continuar sendo validadas na cópia isolada. Não se
+alterou o pipeline, o agendamento do HOP ou a janela ontem/hoje do Refresh.
+
+### Preparação histórica da cópia isolada
 
 Não usar `DATABASE_URL` de produção localmente e não iniciar `app.main` local
 para preparar a cópia. O banco de origem também alimenta Power BI e permanece
@@ -84,7 +116,7 @@ venv\Scripts\python.exe -B scripts\preparar_gate_homologacao.py
 venv\Scripts\python.exe -B scripts\preparar_gate_homologacao.py --executar
 ```
 
-No serviço **nfe-scanner-dev**, configurar:
+Para usar a cópia isolada no serviço **nfe-scanner-dev**, configurar:
 
 ```text
 KMM_GATE_DATABASE_URL = conexão da cópia no nfe_scanner_dev
@@ -94,10 +126,11 @@ KMM_USERNAME
 KMM_PASSWORD
 ```
 
-Não alterar a `DATABASE_URL` existente. O backend recusa a origem produtiva se
-o Scanner estiver em `nfe_scanner_dev`. O banco Gate permitido em produção é
-`minasfalto_kmm_gate`; para homologação, `nfe_scanner_dev` ou
-`minasfalto_kmm_gate_dev`. Refresh permanece bloqueado por padrão.
+Não alterar a `DATABASE_URL` existente. O banco Gate permitido em produção é
+`minasfalto_kmm_gate`; para homologação, `nfe_scanner_dev`,
+`minasfalto_kmm_gate_dev` ou, por autorização explícita, `minasfalto_kmm_gate`.
+O banco principal produtivo `nfe_scanner` continua bloqueado como origem Gate.
+Refresh permanece bloqueado por padrão sem `KMM_GATE_ALLOW_REFRESH=true`.
 
 ## Esquema, validação e publicação
 

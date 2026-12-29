@@ -507,7 +507,8 @@ o nome do banco antes de conectar:
 | `nfe_scanner_dev` | `nfe_scanner_dev` ou `minasfalto_kmm_gate_dev` |
 | `nfe_scanner` | `minasfalto_kmm_gate` |
 
-Homologação recusa a origem produtiva. Refresh fica bloqueado por padrão se
+Homologação permite também a origem Gate original desde a autorização de
+29/12/2026 (ver complemento abaixo). Refresh fica bloqueado por padrão se
 `KMM_GATE_ALLOW_REFRESH` não for `true`.
 
 ### 15.2 Variáveis dos auxiliares locais
@@ -699,3 +700,25 @@ Viewer autorizado ao módulo também pode baixar. Identificadores são mantidos
 como texto para preservar zeros e números longos; textos não viram fórmulas.
 Limite de 50.000 registros por arquivo, com erro explícito acima desse limite.
 Detalhes em [expedicao_integracao_gate.md](expedicao_integracao_gate.md).
+
+## Complemento: Gate original compartilhado (29/12/2026)
+
+O proprietário autorizou conectar homologação e produção ao banco original
+`minasfalto_kmm_gate`, permitindo Refresh em ambos. Esta regra substitui a
+restrição histórica descrita nas seções de implantação da cópia. A cópia no
+`nfe_scanner_dev` continua disponível para testar alterações de gravação.
+
+Alterados `backend/app/expedicao_gate.py` (origem original permitida também
+para Scanner de testes) e `backend/tests/test_expedicao_integration.py`
+(conexão compartilhada com Refresh ligado/desligado, SSL e rejeição de bancos
+não permitidos). Não há mudança de tabelas, migração, janela de Refresh ou HOP.
+
+A ativação exige trocar **somente** `KMM_GATE_DATABASE_URL` no Render para a
+conexão do banco original e manter `KMM_GATE_ALLOW_REFRESH=true` e as variáveis
+KMM. `DATABASE_URL` de cada Scanner permanece independente. Flags e auditoria
+continuam separadas por ambiente; os movimentos Gate passam a ser compartilhados.
+Um Refresh em testes tem efeito real na origem usada pelo Power BI.
+
+Passo a passo, concorrência com o HOP e retorno à cópia estão documentados em
+[expedicao_integracao_gate.md](expedicao_integracao_gate.md). O push de código
+não altera variáveis do Render nem conecta automaticamente ao original.
