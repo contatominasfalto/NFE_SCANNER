@@ -722,3 +722,16 @@ Um Refresh em testes tem efeito real na origem usada pelo Power BI.
 Passo a passo, concorrência com o HOP e retorno à cópia estão documentados em
 [expedicao_integracao_gate.md](expedicao_integracao_gate.md). O push de código
 não altera variáveis do Render nem conecta automaticamente ao original.
+
+## Complemento: colunas das telas PRU (29/12/2026)
+
+Exp-PRU exibe apenas Select, Documento, Entrada na portaria, Placa, Produto,
+Peso, Transportador e Entrada balança. Relatório-PRU e sua exportação Excel
+usam as mesmas colunas de dados, sem Select, que permanece uma ação do Exp-PRU.
+As demais colunas foram ocultadas na apresentação; banco, integração KMM,
+pesquisa, totais e seleções não foram alterados.
+
+Arquivos: `backend/panel/exp_pru.js` (lista `visibleColumns`),
+`backend/panel/index.html` (cache JS `20261229-04`),
+`backend/app/expedicao_excel.py` (lista `VISIBLE_COLUMNS`) e
+`backend/tests/test_expedicao_excel.py` (colunas e exportação de todas as páginas).

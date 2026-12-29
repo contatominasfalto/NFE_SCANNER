@@ -27,7 +27,7 @@ LABELS = {
     "carrier":"Transportador", "receiver":"Destinatário", "ticketsweight":"Peso tickets", "integrationerpdocs":"Documentos ERP",
     "importorigin":"Origem", "dockey":"Chave documento", "shipment":"Remessa", "hasschedule":"Agendado", "schedule":"Agendamento", "key":"Data",
 }
-LEADING = ["document", "entrancegatedate", "truck", "product", "weight", "carrier", "receiver"]
+VISIBLE_COLUMNS = ["document", "entrancegatedate", "truck", "product", "weight", "carrier", "entrancebalancedate"]
 NUMBER_FIELDS = {field.lower() for field in DECIMALS}
 DATE_FIELDS = {field.lower() for field in TIMESTAMPS}
 
@@ -86,7 +86,7 @@ def build_report_excel(db, store, start=None, end=None, reference=None):
                           size=MAX_EXPORT_ROWS+1, now=reference)
     if data["total"] > MAX_EXPORT_ROWS:
         raise HTTPException(413, "O Excel permite até 50.000 registros por exportação. Reduza o período e pesquise novamente.")
-    columns = [key for key in LEADING if key in data["colunas"]] + [key for key in data["colunas"] if key not in LEADING]
+    columns = [key for key in VISIBLE_COLUMNS if key in data["colunas"]]
     book = Workbook(write_only=True)
     sheet = book.create_sheet("Relatório-PRU")
     sheet.freeze_panes = "A2"

@@ -169,6 +169,16 @@ a API informa explicitamente que o Refresh concluiu sem registrar a auditoria.
 
 ## Exportação Excel do Relatório-PRU
 
+### Colunas visíveis (29/12/2026)
+
+Exp-PRU apresenta Select, Documento, Entrada na portaria, Placa, Produto, Peso,
+Transportador e Entrada balança, nessa ordem. Relatório-PRU e seu Excel usam as
+mesmas sete colunas de dados, sem o controle Select. As demais colunas ficam
+ocultas na apresentação; não são excluídas do banco, da integração ou da API.
+A pesquisa do Exp-PRU continua considerando todos os campos da origem.
+Listas de apresentação em `backend/panel/exp_pru.js` (`visibleColumns`) e
+`backend/app/expedicao_excel.py` (`VISIBLE_COLUMNS`) permitem restaurá-las.
+
 O botão **Baixar Excel**, ao lado de Pesquisar, exporta em `.xlsx` todas as
 páginas dos registros marcados e salvos dentro do período aplicado. Alterar as
 datas exige clicar novamente em Pesquisar antes de exportar. O instante de

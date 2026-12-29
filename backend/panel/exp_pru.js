@@ -4,7 +4,8 @@
   let active="exp",busy=false,writing=false,generation=0,searchTimer,owner=null;
   const names={id:"ID",document:"Documento",entrancegatedate:"Entrada na portaria",truck:"Placa",product:"Produto",carrier:"Transportador",receiver:"Destinatário",weight:"Peso",weighttruck:"Peso do veículo",documentweight:"Peso do documento",weightdifference:"Diferença de peso",key:"Data",rfid:"RFID",relateddocumentcodes:"Documentos relacionados",entrancegateuser:"Usuário entrada",productlot:"Lote",address:"Endereço",sequencydaygate:"Sequência do dia",owner:"Proprietário",stockchangeweight:"Peso movimento estoque",processtype:"Tipo de processo",operationauthorizeduser:"Usuário autorização",operationauthorizeddate:"Data autorização",entrancebalancedate:"Entrada balança",entranceequipment:"Equipamento entrada",entrancewasautomatic:"Entrada automática",exitbalancedate:"Saída balança",exitequipment:"Equipamento saída",exitwasautomatic:"Saída automática",ticketsweight:"Peso tickets",integrationerpdocs:"Documentos ERP",importorigin:"Origem",dockey:"Chave documento",shipment:"Remessa",hasschedule:"Agendado",schedule:"Agendamento"};
   // Pesos mantêm a unidade da KMM: não se presume kg ou TON sem contrato da origem.
-  const leading=["document","entrancegatedate","truck","product","weight","carrier","receiver"];
+  // Somente apresentacao: os demais campos continuam disponiveis na origem e pesquisa.
+  const visibleColumns=["document","entrancegatedate","truck","product","weight","carrier","entrancebalancedate"];
   const writeAllowed=()=>!!getPermissions().exp_pru&&!!currentUser?.permissions?.actions?.operate;
   const prefix=()=>active==="exp"?"expPru":"reportPru";
   function formatWeight(value){
@@ -54,7 +55,7 @@
   }
   function render(data){
     const pre=prefix(),view=views[active];
-    const cols=[...leading.filter(key=>data.colunas.includes(key)),...data.colunas.filter(key=>!leading.includes(key))];
+    const cols=visibleColumns.filter(key=>data.colunas.includes(key));
     $(pre+"TableHead").innerHTML=`<tr>${active==="exp"?'<th scope="col" class="expedicao-select">Select</th>':""}${cols.map(key=>`<th scope="col">${esc(names[key]||key)}</th>`).join("")}</tr>`;
     $(pre+"TableBody").innerHTML=view.rows.map(row=>{
       const selected=pending.has(row.id)?pending.get(row.id).selecionado:row.selecionado;

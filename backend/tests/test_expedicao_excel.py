@@ -47,11 +47,11 @@ class ExpedicaoExcelTests(unittest.TestCase):
         sheet=book["Relatório-PRU"]
         self.assertEqual(sheet.max_row,108)  # cabeçalho + 107 registros, mais de uma página
         headers=[cell.value for cell in sheet[1]]
-        self.assertEqual(headers[:7],["Documento","Entrada na portaria","Placa","Produto","Peso","Transportador","Destinatário"])
+        self.assertEqual(headers,["Documento","Entrada na portaria","Placa","Produto","Peso","Transportador","Entrada balança"])
         self.assertNotIn("Select",headers)
-        ids={str(row[headers.index("ID")].value) for row in list(sheet.rows)[1:]}
-        self.assertNotIn("3",ids)  # nao selecionado, outro dia
-        self.assertNotIn("4",ids)  # entrada apos a referencia
+        documents={row[0].value for row in list(sheet.rows)[1:]}
+        self.assertNotIn("0003",documents)  # nao selecionado, outro dia
+        self.assertNotIn("0004",documents)  # entrada apos a referencia
         self.assertEqual(sheet.freeze_panes,"A2")
         summary={row[0].value:row[1].value for row in list(book["Resumo"].rows)[1:]}
         self.assertEqual(summary["Registros"],107)
