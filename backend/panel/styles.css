@@ -617,3 +617,6 @@ body:has(#expedicaoDialog[open]){overflow:hidden}
 .receiving-whatsapp .receiving-warnings{font-size:18px;line-height:1.4;padding:10px;margin-top:12px}
 .receiving-whatsapp footer{margin-top:14px;padding-top:10px}
 .receiving-whatsapp footer small{font-size:16px;line-height:1.35}
+
+.users-list-title{gap:12px;flex-wrap:wrap}
+.users-list-title>button{white-space:nowrap}

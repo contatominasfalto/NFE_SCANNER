@@ -9,7 +9,7 @@ PROFILE_VIEWER = "viewer"
 VALID_PROFILES = {PROFILE_ADMIN, PROFILE_STANDARD, PROFILE_VIEWER}
 EXPEDICAO_MODULES = {"exp_pru", "relatorio_pru"}
 MODULES = ("notes", "reports", "tme", "tmac", "tphb", "tphe", "users", "audit", "swagger", "metas", "whatsapp_report", "exp_pru", "relatorio_pru")
-DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe", "relatorio_pru"}
+DOWNLOAD_MODULES = {"notes", "reports", "tme", "tmac", "tphb", "tphe", "relatorio_pru", "users"}
 PROFILE_LABELS = {PROFILE_ADMIN: "Admin", PROFILE_STANDARD: "Standard", PROFILE_VIEWER: "Viewer"}
 DEFAULT_MODULES = {
     PROFILE_ADMIN: set(MODULES),
@@ -122,6 +122,8 @@ def request_scope(path: str, method: str) -> tuple[str, str] | None:
     if path.startswith("/relatorios/"):
         return "reports", "download" if "/exportar/" in path else action
     if path.startswith("/faturistas/"):
+        if "/exportar/" in path:
+            return "users", "download"
         return "users", "view" if method.upper() == "GET" else "manage"
     if path.startswith("/auditoria/"):
         return "audit", "view"
