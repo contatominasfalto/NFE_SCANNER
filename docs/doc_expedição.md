@@ -654,6 +654,15 @@ reiniciar o serviço. Se necessário, reverter o código pelo fluxo do projeto.
 Preservar a tabela de seleções. Reverter código não desfaz movimentos já
 atualizados nem restaura automaticamente configurações e dados.
 
+### Atualização visual de 29/12/2026
+
+Os cabeçalhos e o conteúdo de todas as colunas de Exp-PRU e Relatório-PRU,
+incluindo as caixas Select, passaram a ficar centralizados nas células.
+A regra compartilhada `.expedicao-table th, .expedicao-table td`, em
+`backend/panel/styles.css`, usa `text-align: center` e `vertical-align: middle`.
+`backend/panel/index.html` recebeu a versão de cache `20261229-01` do CSS.
+Este ajuste foi preparado para homologação, sem alterar regras, dados ou backend.
+
 ## 21. Referências complementares
 
 - [AGENTS.md](../AGENTS.md): regras operacionais, bancos e publicação.

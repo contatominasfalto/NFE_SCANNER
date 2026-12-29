@@ -467,7 +467,7 @@ body:has(#auditDialog[open]){overflow:hidden}
 .expedicao-table-wrap{flex:1;min-height:120px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
 .expedicao-table-wrap[hidden],.expedicao-empty[hidden]{display:none}
 .expedicao-table{width:100%;min-width:0;border-collapse:collapse}
-.expedicao-table th,.expedicao-table td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);max-width:none}
+.expedicao-table th,.expedicao-table td{padding:11px 14px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line);max-width:none}
 .expedicao-table th{position:sticky;top:0;background:#fff2de;color:#704200;z-index:1;font-size:12px}
 .expedicao-table .expedicao-select{width:96px}
 .expedicao-table input[type="checkbox"]{width:17px;height:17px;margin:0;vertical-align:middle;accent-color:var(--orange);cursor:pointer}
