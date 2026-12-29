@@ -464,6 +464,24 @@ body:has(#auditDialog[open]){overflow:hidden}
 .audit-action{display:inline-block;padding:4px 8px;border-radius:4px;background:#fff2de;border:1px solid #f4c78f;color:#7a4300;font-weight:800}
 .audit-empty{padding:38px;text-align:center;color:var(--muted);background:#fff}
 .expedicao-modal{display:flex;flex-direction:column}
+.expedicao-table-wrap{flex:1;min-height:120px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px}
+.expedicao-table-wrap[hidden],.expedicao-empty[hidden]{display:none}
+.expedicao-table{width:100%;min-width:0;border-collapse:collapse}
+.expedicao-table th,.expedicao-table td{padding:11px 14px;text-align:center;vertical-align:middle;border-bottom:1px solid var(--line);max-width:none}
+.expedicao-table th{position:sticky;top:0;background:#fff2de;color:#704200;z-index:1;font-size:12px}
+.expedicao-table .expedicao-select{width:96px}
+.expedicao-table input[type="checkbox"]{width:17px;height:17px;margin:0;vertical-align:middle;accent-color:var(--orange);cursor:pointer}
+.expedicao-table input[type="checkbox"]:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.expedicao-table tbody tr:has(input:checked) td{background:#fff2de}
+.expedicao-table-empty{margin:0;padding:36px 14px;text-align:center;color:var(--muted);font-size:12px}
+.expedicao-table td{white-space:nowrap}
+.expedicao-table input:disabled{cursor:not-allowed}
+.pru-status{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.5;flex-shrink:0}
+.pru-status.error{color:var(--danger)}
+.pru-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:12px;flex-shrink:0}
+#pruPageSummary{font-size:115%;line-height:1.5}
+.pru-pagination>div{display:flex;align-items:center;gap:10px}
+@media(max-width:700px){.pru-pagination{align-items:flex-start;flex-direction:column}.pru-pagination>div{width:100%;justify-content:space-between}}
 #expedicaoDialog:has(.maximized){position:fixed;inset:0;margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;overflow:hidden}
 #expedicaoDialog .expedicao-modal.maximized{position:relative;inset:auto;width:100%;height:100%;max-height:none}
 body:has(#expedicaoDialog[open]){overflow:hidden}
@@ -479,6 +497,7 @@ body:has(#expedicaoDialog[open]){overflow:hidden}
 .report-pru-period>button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:700px){.report-pru-period>button{width:100%}}
 .expedicao-period input{height:40px;width:100%;min-width:0;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px;outline-color:var(--orange)}
+.expedicao-period input[aria-invalid="true"]{border-color:var(--danger)}
 @media(max-width:700px){.expedicao-period{gap:10px;padding:12px}.expedicao-period label{width:100%}.expedicao-period .expedicao-search{flex-basis:100%;min-width:0}.expedicao-actions{width:100%;margin-left:0}.expedicao-actions button{flex:1}}
 .expedicao-modal.maximized .expedicao-empty{flex:1;min-height:0;overflow:auto;align-content:center}
 @media(max-width:700px){.expedicao-modal.maximized{padding:14px}.expedicao-modal h2{font-size:21px}.expedicao-modal .modal-actions{display:flex;gap:6px}.expedicao-modal .expedicao-empty{padding:24px 12px}}
