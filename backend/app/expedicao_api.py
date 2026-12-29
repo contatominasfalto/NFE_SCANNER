@@ -1,4 +1,4 @@
-"""Rotas autenticadas de Exp-PRU, seleções, Refresh e Relatório-PRU."""
+"""Rotas autenticadas de Expedição-PRU, seleções, Refresh e Relatório-PRU."""
 from datetime import date, datetime
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import StreamingResponse
@@ -77,12 +77,12 @@ def create_expedicao_router(authenticated, store_factory=get_gate_store):
         response.headers["Cache-Control"] = "no-store"
         return {"modulo": "expedicao", "titulo": "Expedição"}
 
-    @router.get("/exp-pru/", response_model=ExpedicaoEntrada, summary="Acessar Exp-PRU")
+    @router.get("/exp-pru/", response_model=ExpedicaoEntrada, summary="Acessar Expedição-PRU")
     def exp_pru(response: Response, user=Depends(authenticated)):
         if not has_access(user, "exp_pru", "view"):
-            raise HTTPException(403, "Acesso não autorizado a Exp-PRU.")
+            raise HTTPException(403, "Acesso não autorizado a Expedição-PRU.")
         response.headers["Cache-Control"] = "no-store"
-        return {"modulo": "exp_pru", "titulo": "Exp-PRU"}
+        return {"modulo": "exp_pru", "titulo": "Expedição-PRU"}
 
     @router.get("/relatorio-pru/", response_model=ExpedicaoEntrada, summary="Acessar Relatório-PRU")
     def relatorio_pru(response: Response, user=Depends(authenticated)):

@@ -23,7 +23,7 @@
     if(start.value&&end.value){
       const difference=(Date.parse(end.value+"T00:00:00Z")-Date.parse(start.value+"T00:00:00Z"))/86400000;
       if(difference<0)message="A data final deve ser igual ou posterior à data inicial.";
-      else if(difference>1)message="No Exp-PRU, a diferença entre as datas deve ser de no máximo 1 dia.";
+      else if(difference>1)message="No Expedição-PRU, a diferença entre as datas deve ser de no máximo 1 dia.";
     }
     for(const input of [start,end]){input.setCustomValidity(message);input.setAttribute("aria-invalid",String(!!message));}
     return message;

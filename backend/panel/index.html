@@ -65,7 +65,7 @@
       <div class="nav-group" id="expedicaoMenu" hidden>
         <button class="nav-item nav-group-toggle" id="expedicaoMenuToggle" type="button" aria-expanded="false" aria-controls="expedicaoSubmenu"><span aria-hidden="true">⇥</span><span class="nav-label">Expedição</span><span class="nav-chevron" aria-hidden="true">›</span></button>
         <div class="nav-submenu" id="expedicaoSubmenu" hidden>
-          <button class="nav-item nav-subitem" id="openExpPru" type="button"><span aria-hidden="true">•</span> Exp-PRU</button>
+          <button class="nav-item nav-subitem" id="openExpPru" type="button"><span aria-hidden="true">•</span> Expedição-PRU</button>
           <button class="nav-item nav-subitem" id="openRelatorioPru" type="button"><span aria-hidden="true">•</span> Relatório-PRU</button>
         </div>
       </div>
@@ -200,7 +200,7 @@
           <label class="module-option"><input type="checkbox" name="billingModule" value="notes"><span><strong>Notas Fiscais</strong><small>Consulta e operação de notas</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="reports"><span><strong>Relatório Standard</strong><small>Indicadores operacionais</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tme"><span><strong>Relatório TME</strong><small>Intervalo entre emissões</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tmac"><span><strong>Relatório TMAC</strong><small>Tempo até o recebimento</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphb"><span><strong>Relatório TPHB</strong><small>Toneladas por hora bipada</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="tphe"><span><strong>Relatório TPHE</strong><small>Toneladas por hora emitida</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="users"><span><strong>Usuários</strong><small>Gestão de acessos</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="audit"><span><strong>Rastreabilidade</strong><small>Histórico de alterações</small></span></label><label class="module-option"><input type="checkbox" name="billingModule" value="swagger"><span><strong>Swagger API</strong><small>Documentação dos endpoints</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="metas"><span><strong>Metas</strong><small>Planejamento de expedição e recebimento</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="whatsapp_report"><span><strong>Relatório WhatsApp</strong><small>Gerar e copiar o acompanhamento diário</small></span></label>
-          <label class="module-option"><input type="checkbox" name="billingModule" value="exp_pru"><span><strong>Expedição/Exp-PRU</strong><small>Acesso à tela Exp-PRU</small></span></label>
+          <label class="module-option"><input type="checkbox" name="billingModule" value="exp_pru"><span><strong>Expedição/Expedição-PRU</strong><small>Acesso à tela Expedição-PRU</small></span></label>
           <label class="module-option"><input type="checkbox" name="billingModule" value="relatorio_pru"><span><strong>Expedição/Relatório-PRU</strong><small>Acesso ao Relatório-PRU</small></span></label>
         </fieldset>
       </form>
@@ -406,7 +406,7 @@
   </dialog>
   <dialog id="expedicaoDialog" aria-labelledby="expedicaoTitle">
     <section class="modal wide expedicao-modal" id="expedicaoModalSection">
-      <header><div><p class="eyebrow" id="expedicaoEyebrow">EXPEDIÇÃO · PRU</p><h2 id="expedicaoTitle">Exp-PRU</h2></div><div class="modal-actions"><button class="icon-button" type="button" data-maximize="expedicaoModalSection" aria-label="Maximizar relatório" title="Maximizar relatório" aria-pressed="false">□</button><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></div></header>
+      <header><div><p class="eyebrow" id="expedicaoEyebrow">EXPEDIÇÃO · PRU</p><h2 id="expedicaoTitle">Expedição-PRU</h2></div><div class="modal-actions"><button class="icon-button" type="button" data-maximize="expedicaoModalSection" aria-label="Maximizar relatório" title="Maximizar relatório" aria-pressed="false">□</button><button class="icon-button close" type="button" data-close="expedicaoDialog" aria-label="Fechar Expedição">×</button></div></header>
       <div class="expedicao-period" id="expPruPeriod" hidden>
         <label for="expPruStartDate">Data inicial<input id="expPruStartDate" type="date"></label>
         <label for="expPruEndDate">Data final<input id="expPruEndDate" type="date"></label>
@@ -420,7 +420,7 @@
         <button class="secondary export-excel" id="reportPruExcel" type="button" disabled title="Exportar todas as páginas do filtro aplicado">↓ Baixar Excel</button>
       </div>
       <div class="expedicao-table-wrap" id="expPruTableWrap" hidden>
-        <table class="expedicao-table" aria-label="Registros de Exp-PRU">
+        <table class="expedicao-table" aria-label="Registros de Expedição-PRU">
           <thead id="expPruTableHead"><tr><th scope="col" class="expedicao-select">Select</th></tr></thead>
           <tbody id="expPruTableBody"></tbody>
         </table>
@@ -539,8 +539,8 @@
   </div>
   <div id="toast" role="status"></div>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-  <script src="/painel-assets/app.js?v=20261228-09"></script>
-  <script src="/painel-assets/exp_pru.js?v=20261229-04"></script>
+  <script src="/painel-assets/app.js?v=20261229-01"></script>
+  <script src="/painel-assets/exp_pru.js?v=20261229-05"></script>
   <script src="/painel-assets/audit.js?v=20261223-01"></script>
   <script src="/painel-assets/metas.js?v=20261202-02"></script>
   <script src="/painel-assets/vendor/html2canvas-1.4.1.min.js"></script>

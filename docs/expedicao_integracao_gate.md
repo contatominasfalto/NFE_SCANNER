@@ -1,5 +1,9 @@
 # Exp-PRU e Relatório-PRU: integração Gate
 
+Nomenclatura atual desde 29/12/2026: **Expedição-PRU** substitui Exp-PRU no
+submenu, título, permissões e mensagens. IDs de módulo (`exp_pru`) e rotas
+(`/expedicao/exp-pru/`) permanecem iguais, preservando acessos e integrações.
+
 ## Origem conferida
 
 Foi lido o conteúdo integral dos arquivos do projeto copiado
