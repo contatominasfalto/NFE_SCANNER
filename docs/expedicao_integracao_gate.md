@@ -76,6 +76,14 @@ no Render é uma etapa separada do push. Para voltar à cópia isolada em testes
 restaure a conexão anterior de `KMM_GATE_DATABASE_URL`. Para suspender gravações,
 configure `KMM_GATE_ALLOW_REFRESH=false` e reaplique o deploy.
 
+Em 29/12/2026, a conexão compartilhada revelou falta de permissão UPDATE para
+`kmm_gate_loader` (SELECT, INSERT e DELETE já existiam). Com autorização explícita,
+foi concedido somente UPDATE em `public.kmm_gate_report`; SQL e rollback em
+[gate_permissao_refresh.sql](gate_permissao_refresh.sql). Validação com o código
+real do Refresh e 432 movimentos da KMM simulou 224 inclusões e 208 atualizações
+em transação integralmente revertida: 1.251 registros antes e depois. A correção
+é de permissão do banco e dispensa novo deploy. A validação não confirmou carga.
+
 Os painéis serializam suas gravações com lock transacional da tabela; falha de
 lock retorna erro e desfaz a transação. O HOP continua independente: sua carga
 remove por documento e reinsere, podendo ocorrer antes ou depois de um Refresh.
